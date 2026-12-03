@@ -23,6 +23,52 @@ Module 6 this file is a prompt library built from your own questions.
 
 ### 1.
 
+give me an overview of what is in the Rook cluude.md file
+
 ### 2.
 
+Let's start Module 1.
+
+To get things started,
+
+I am a new PM at Rook Industries and will be responsible for the Dispatch product. Help me onboard.
+
 ### 3.
+
+Tell me what the delta is between 4.1 and 4.2
+
+### 4.
+
+Summarize the comments on the 4.2 page
+
+### 5.
+
+Pull the weekly acceptance rate trend from the database
+
+### 6.
+
+Break down the support tickets by week and theme
+
+### 7.
+
+Show pings by responder before and after 4.2
+
+### 8.
+
+Going back to onboarding, what else is worthy of understanding the current landscape?
+
+### 9.
+
+what have we committed to post 4.2?
+
+### 10.
+
+draft an onboarding plan
+
+### 11.
+
+going back to my onboarding plan, instead of just taking what exists in the repo and building from here, i want you to interview me until you are 95% confident on what I am trying to achieve.
+
+### 12.
+
+write the cluade.md file and share with me

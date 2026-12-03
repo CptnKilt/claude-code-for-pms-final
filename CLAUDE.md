@@ -26,4 +26,95 @@ certification. Everything in it is a fictional teaching scenario.
 
 ## Working context
 
-_You'll fill this in during Module 1._
+### Who I am and what I'm working on
+- I'm the new PM for **Rook Dispatch**. I took over from Priya Raghunathan,
+  who left on 21 Aug 2026 with no handover overlap.
+- My current goal: by the end of my first two weeks, give Helen a
+  **recommendation deck on Release 4.2**. Marcus and Wen review it first.
+- My plan is in `01-origin-story/onboarding-plan.md`. It's a 10-day
+  checklist, written as if from day one, and it's for me only.
+
+### How I like to work
+- Interview me before building plans or documents. Don't just build from
+  what's in the repo.
+- Treat every view as something to test, including Priya's, the team's and
+  my own early numbers.
+- Get the customer view from Nadia's tickets and Sofia's interviews. I'm not
+  contacting handlers directly for now.
+- Keep my work as files in this folder. Don't publish it anywhere.
+
+### Sources
+- **Rook wiki** (rook-wiki connector):
+  - About Rook, Rook Dispatch, Rook Supply, Glossary, Team directory
+  - Releases (4.0, 4.1, 4.2): the 4.2 page has the team's comments
+  - Q3 roadmap
+  - Product briefs (4)
+  - Research → Customer interviews (4, September)
+- **Rook database** (rook-database connector):
+  - `pings`, `callouts`, `support_tickets`, `responders`, `handlers`,
+    `travel_times`
+  - Data runs 29 Jun to 6–7 Sep 2026.
+  - `support_tickets` has no theme column. Sort tickets into themes by
+    subject line.
+- **Files:**
+  - `00-rook/company/notes/handoff-from-priya.docx`
+  - `00-rook/code/dispatch-routing/` (README, CHANGELOG, `config.py` and
+    others)
+
+### People
+Wiki comments and briefs refer to people by role. Here's who each role is:
+
+| Role | Name | Notes |
+|---|---|---|
+| Director of Product | Helen Achebe | My manager. Owns roadmap and commitments |
+| Engineering manager | Marcus Oyelaran | Runs Dispatch engineering |
+| Staff engineer | Wen Li | Built the ranking. Away 14–24 Aug |
+| Support lead | Nadia Hoffmann | Owns the tickets |
+| Product designer | Sofia Marino | Console and phone app. Ran the September interviews |
+| Data analyst | Ravi Menon | Official weekly acceptance numbers |
+
+### Key facts
+- **4.2 shipped 12 Aug 2026:**
+  - proximity weighted up in the ranking (the code changelog adds: recent
+    acceptance weighted down)
+  - ping wait cut from 90 to 60 seconds
+  - console filters stay set between sessions
+  - three bug fixes
+- **Acceptance rate** = pings taken ÷ all pings (taken, turned down or
+  missed). It's the headline metric.
+- **Q3 roadmap** (last reviewed 30 Jun; Priya still listed as owner):
+  - Availability Confidence: committed for 4.2 but not shipped. Status
+    unclear.
+  - Requisition approval chains (Supply): committed for 4.3.
+  - Handler phone app, Shared cover between responders: exploring for Q4.
+
+### What I've found so far (my own numbers, not yet checked against Ravi's)
+- **Weekly acceptance:** 75–78% before 4.2, 54% in release week, 73% by the
+  week of 31 Aug. Missed pings went from 2–6 a week to 21–38.
+- **Tickets:** about 8 a week before 4.2, 21–32 a week after. About two
+  thirds are "phone never goes off" and one third "gone before I could
+  answer."
+- **Pings per responder:**
+  - Farlight, Meteor Mite, Vesper and The Undertow: down about 70%
+  - Corporal Ashgrove and Halfmoon: down about 20%
+  - most others: up 16–43%
+
+### Open questions
+- Marcus's question to Wen (14 Aug), still unanswered: was the ranking
+  change meant to apply to responders who've been turning jobs down?
+- Is August really a seasonal dip? There's no data from previous years yet.
+- Is Availability Confidence still committed?
+- There's no written description of how routing works. Priya asked me to
+  write one.
+- The comments on the 4.2 wiki page were the most useful history so far.
+  Other pages may have comment threads too.
+- Two of the four responders who went quiet have handlers in Sofia's
+  September interviews: Vesper (Aunt Dot) and Meteor Mite (Kip). I
+  haven't read the interviews yet.
+- Meteor Mite and Vesper lost as many pings as Farlight and The Undertow,
+  but didn't come up in the "phone never goes off" ticket subjects.
+- Product briefs: the Routing Override Audit Log shipped in 4.0 and Bulk
+  Callout in 4.1. The Requisition Approval Chains brief adds four extra
+  features to its core ask, and what ships together is still TBD.
+- Halloran appears in the interviews and briefs but isn't in the Team
+  directory.
