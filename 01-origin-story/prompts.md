@@ -63,12 +63,18 @@ what have we committed to post 4.2?
 
 ### 10.
 
-draft an onboarding plan
+Use rook-wiki (search_wiki, then read_page or read_database).
+
+Read About Rook, Glossary, Team directory, Releases, Q3 roadmap, the product briefs, and 00-rook/company/notes/handoff-from-priya.docx. On the 4.2 release, comments use roles: map them with the Team directory.
 
 ### 11.
 
-going back to my onboarding plan, instead of just taking what exists in the repo and building from here, i want you to interview me until you are 95% confident on what I am trying to achieve.
+draft an onboarding plan
 
 ### 12.
+
+going back to my onboarding plan, instead of just taking what exists in the repo and building from here, i want you to interview me until you are 95% confident on what I am trying to achieve.
+
+### 13.
 
 write the cluade.md file and share with me
