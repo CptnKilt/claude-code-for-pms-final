@@ -118,3 +118,22 @@ Wiki comments and briefs refer to people by role. Here's who each role is:
   features to its core ask, and what ships together is still TBD.
 - Halloran appears in the interviews and briefs but isn't in the Team
   directory.
+- Module 2: I've now read the four interviews. Three of the four handlers
+  say pings move on before their responder can answer. Dot (Vesper) and
+  Kip (Meteor Mite) describe quiet stretches, and Kip says The Gale is
+  overloaded. Nobody names 4.2.
+- Vesper, Meteor Mite, The Gale and Sgt. Bulwark have no support tickets at
+  all. Of the four handlers interviewed, only Ambrose filed one.
+- Routing code: a missed ping costs −0.12, the same as a decline (taking
+  one earns +0.08). The score runs 0 to 1 and never recovers on its own.
+  My rebuilt scores (assuming 0.5 on 29 Jun) put Farlight, The Undertow,
+  Vesper and Meteor Mite at zero by 27 Aug–5 Sep. The other 12 recover to
+  about 0.9.
+- Unexplained: Corporal Ashgrove and Halfmoon lost about 20% of their pings
+  despite full scores.
+- Module 2 files:
+  - `02-super-hearing/interviews-executive-overview.md`
+  - `02-super-hearing/acceptance-score-spiral.html`
+  - `02-super-hearing/4.2-one-pager.md`: for the team, with three ranked
+    hypotheses: misses count as a "no," the ping wait is too short, and
+    travel time has too much weight.
