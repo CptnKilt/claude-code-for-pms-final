@@ -117,6 +117,6 @@ But before we do that, please interview me until you are 95% confident in my und
 
 **Lab A, the interviews:** Based on the interviews, the trouble with 4.2 is pings move on before responders can answer, some responders have gone quiet while others are overloaded, and handlers can't see why.
 
-**Lab B, the tickets:** Based on the tickets, here is what we found: ___.
+**Lab B, the tickets:** Based on the tickets, here is what we found: some responders went quiet, others lose pings before answering.
 
 **Lab C, both piles:** The trouble with 4.2 is ___.
