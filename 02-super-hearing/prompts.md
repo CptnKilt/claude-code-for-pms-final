@@ -119,4 +119,4 @@ But before we do that, please interview me until you are 95% confident in my und
 
 **Lab B, the tickets:** Based on the tickets, here is what we found: some responders went quiet, others lose pings before answering.
 
-**Lab C, both piles:** The trouble with 4.2 is ___.
+**Lab C, both piles:** The trouble with 4.2 is pings vanish before answering, work is uneven.
