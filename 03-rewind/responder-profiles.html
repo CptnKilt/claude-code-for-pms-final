@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responder profiles: each responder against the group</title>
+<style>
+  :root { --bg:#fcfcfb; --card:#f1efe8; --line:#e1e0d9; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --accent:#2a78d6; --hl:#eb6834; --sel:#e6f1fb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --card:#232321; --line:#2c2c2a; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --accent:#3987e5; --hl:#d95926; --sel:#0c2a4a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.5; }
+  main { max-width:960px; margin:0 auto; padding:2rem 1.25rem 3rem; }
+  h1 { font-size:22px; font-weight:500; margin:0 0 4px; }
+  h2 { font-size:18px; font-weight:500; margin:2.25rem 0 4px; }
+  h3 { font-size:14px; font-weight:500; margin:0 0 6px; color:var(--ink2); }
+  .sub { color:var(--ink2); font-size:14px; margin:0 0 1rem; }
+  .hint { color:var(--muted); font-size:12px; margin:0 0 10px; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--ink2); margin:0 0 8px; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  table.ov { width:100%; border-collapse:collapse; font-size:13px; }
+  table.ov th { text-align:left; font-weight:500; color:var(--muted); font-size:12px; padding:6px 6px; border-bottom:1px solid var(--line); }
+  table.ov td { padding:5px 6px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; vertical-align:middle; }
+  table.ov tr { cursor:pointer; }
+  table.ov tr:hover td { background:var(--card); }
+  table.ov tr.on td { background:var(--sel); }
+  td.num, th.num { text-align:right; }
+  td.bar { width:38%; }
+  .controls { display:flex; align-items:center; gap:10px; margin:0 0 14px; flex-wrap:wrap; }
+  select { font:inherit; font-size:14px; padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .meta { font-size:13px; color:var(--ink2); }
+  .tiles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:0 0 16px; }
+  .tile { background:var(--card); border-radius:8px; padding:10px 12px; }
+  .tile .l { font-size:12px; color:var(--muted); }
+  .tile .v { font-size:22px; font-weight:500; font-variant-numeric:tabular-nums; }
+  .tile .c { font-size:12px; color:var(--ink2); }
+  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+  .panel { min-width:0; }
+  .chart { position:relative; height:220px; }
+  table.mini { width:100%; border-collapse:collapse; font-size:13px; }
+  table.mini th { text-align:left; font-weight:500; color:var(--muted); font-size:12px; padding:4px 6px; border-bottom:1px solid var(--line); }
+  table.mini td { padding:4px 6px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  blockquote { margin:0; padding:10px 12px; background:var(--card); border-radius:8px; font-size:13px; color:var(--ink2); }
+  .foot { font-size:12px; color:var(--muted); margin:2rem 0 0; }
+  @media (max-width:720px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .grid2 { grid-template-columns:1fr; } td.bar { width:30%; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Responder profiles: each responder against the group</h1>
+<p class="sub">Rook Dispatch · Module 3 working file · 29 Jun to 6 Sep 2026 · "Before" is up to 11 Aug, "after" is from 12 Aug, when 4.2 shipped</p>
+
+<h2>Overview: all 16 responders</h2>
+<p class="hint">Pings per week before and after 4.2, sorted by change. Click a row to open that responder's profile below.</p>
+<div class="legend">
+  <span><span class="dot" style="background:var(--muted)"></span>Before 4.2</span>
+  <span><span class="dot" style="background:var(--accent)"></span>After 4.2, pings up</span>
+  <span><span class="dot" style="background:var(--hl)"></span>After 4.2, pings down</span>
+</div>
+<table class="ov" id="ov">
+  <thead><tr>
+    <th>Responder</th><th>Pings per week, before → after</th><th class="num">Change</th>
+    <th class="num">Acceptance</th><th class="num">Missed share</th><th class="num">Tickets after</th><th class="num">Score, 11 Aug → 6 Sep</th>
+  </tr></thead>
+  <tbody></tbody>
+</table>
+
+<h2 id="ph">Profile</h2>
+<div class="controls">
+  <label for="pick" class="meta">Responder</label>
+  <select id="pick"></select>
+  <span class="meta" id="meta"></span>
+</div>
+<div class="tiles" id="tiles"></div>
+
+<div class="grid2">
+  <div class="panel">
+    <h3>1. Pings per week, against the group</h3>
+    <div class="legend"><span><span class="dot" id="lg1"></span><span id="lgn1">Responder</span></span><span><span class="dot" style="background:var(--muted)"></span>Group median</span><span><span class="dot" style="background:var(--line)"></span>Group range</span></div>
+    <div class="chart"><canvas id="c1" role="img" aria-label="Weekly pings for the selected responder against the group median and range"></canvas></div>
+  </div>
+  <div class="panel">
+    <h3>4. Rebuilt acceptance score by day, against the group</h3>
+    <div class="legend"><span><span class="dot" id="lg2"></span><span id="lgn2">Responder</span></span><span><span class="dot" style="background:var(--muted)"></span>Group median</span><span><span class="dot" style="background:var(--line)"></span>Group range</span></div>
+    <div class="chart"><canvas id="c2" role="img" aria-label="Daily rebuilt acceptance score for the selected responder against the group median and range"></canvas></div>
+  </div>
+  <div class="panel">
+    <h3>2 and 3. Outcomes and acceptance, before and after</h3>
+    <div class="legend"><span><span class="dot" style="background:#1baf7a"></span>Taken</span><span><span class="dot" style="background:#b4b2a9"></span>Turned down</span><span><span class="dot" style="background:#eb6834"></span>Missed</span></div>
+    <div class="chart"><canvas id="c3" role="img" aria-label="Share of pings taken, turned down and missed before and after 4.2, for the responder and the group"></canvas></div>
+  </div>
+  <div class="panel">
+    <h3>5. Travel time: system estimate against reality</h3>
+    <table class="mini" id="travel"></table>
+    <h3 style="margin-top:16px">6. Support tickets about this responder</h3>
+    <table class="mini" id="tickets"></table>
+    <h3 style="margin-top:16px">7. Interviews</h3>
+    <div id="intv"></div>
+  </div>
+</div>
+
+<p class="foot">Sources: Rook database (pings, support_tickets, travel_times, responders) and the September customer interviews on the Rook wiki. Tickets are grouped into themes by subject line. Acceptance score is rebuilt from the ping history using the routing code's rules (+0.08 taken, −0.12 turned down or missed, kept between 0 and 1), assuming 0.5 on 29 Jun. The real scores aren't stored in the database, so treat them as an estimate. All figures are my own counts, not yet checked against the official weekly numbers.</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const R = [
+ {n:"Captain Vantage",h:"Mr. Ambrose",a:"Hillcrest",c:"structural-entry, crowd-management, de-escalation",est:40.4,act:40.3,w:[12,13,12,11,12,12,13,15,17,18],s:"58,70,74,74,90,98,100,100,88,84,100,100,88,96,100,100,96,72,80,80,92,100,76,100,100,76,84,100,100,100,100,100,88,84,88,84,92,100,100,96,96,84,80,96,72,68,84,84,88,96,100,96,88,100,88,96,100,88,88,88,96,100,88,96,88,100,88,88,100,92",o:{b:[56,18,2],a:[42,11,6]},t:{gone:[0,1]},i:"Mr. Ambrose (2 Sep): Captain Vantage was “halfway into the suit” when a callout went to somebody else. A slower response used to still win the job; “lately that doesn't seem to hold.”"},
+ {n:"Cindermark",h:"Farid Haddad",a:"Mill District",c:"hazmat-tolerant, structural-entry, cold-weather",est:30.8,act:30.8,w:[9,9,8,10,9,9,10,11,12,12],s:"50,58,42,58,66,82,82,90,100,100,100,100,100,96,100,100,100,100,88,76,92,100,88,96,96,96,100,88,100,100,100,100,100,88,84,92,100,100,100,100,96,100,100,96,92,80,96,84,92,100,100,100,100,88,84,80,88,92,100,96,88,76,92,76,76,84,100,100,100,96",o:{b:[45,11,1],a:[29,8,5]},t:{admin:[0,1],console:[2,1],filters:[1,1],gone:[0,2],supply:[1,1]},i:null},
+ {n:"Corporal Ashgrove",h:"Yusuf Demir",a:"Northfield",c:"structural-entry, cold-weather, de-escalation, crowd-management",est:33.8,act:33.2,w:[10,11,10,9,10,10,10,8,7,7],s:"58,66,58,74,82,90,90,100,84,92,100,100,100,100,100,100,100,100,88,84,88,96,88,88,96,96,100,100,96,96,100,100,100,100,96,100,100,76,84,92,100,100,100,88,96,88,64,72,80,84,84,84,80,80,80,84,72,80,88,96,100,88,96,96,88,88,96,100,100,100",o:{b:[49,13,1],a:[19,6,4]},t:{admin:[0,1],console:[3,2],filters:[1,0],quiet:[0,5],supply:[0,2]},i:null},
+ {n:"Farlight",h:"Linda Pruitt",a:"Uptown",c:"cold-weather, hazmat-tolerant, de-escalation",est:27.8,act:27.3,w:[12,12,11,12,13,12,10,3,1,0],s:"50,46,54,70,78,86,86,94,100,96,84,84,100,100,88,88,100,100,88,100,100,100,100,96,88,92,100,100,100,88,96,100,100,88,100,88,96,100,100,96,80,80,84,84,68,44,40,40,40,40,40,28,28,28,16,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0",o:{b:[55,17,3],a:[2,2,7]},t:{admin:[1,1],console:[0,2],filters:[0,1],gone:[0,1],quiet:[0,10],supply:[2,1]},i:null},
+ {n:"Halfmoon",h:"Simone Fischer",a:"Westbury",c:"aquatic, hazmat-tolerant, crowd-management",est:36.2,act:37.1,w:[11,10,11,12,11,11,11,9,8,8],s:"58,66,70,86,86,94,76,76,92,80,96,76,76,92,100,100,100,100,76,80,88,96,88,64,80,68,76,92,100,100,100,100,96,96,88,84,84,88,100,100,96,96,88,88,76,64,88,76,72,80,80,64,80,76,76,64,64,64,76,84,72,72,68,68,84,92,88,100,100,100",o:{b:[50,19,0],a:[21,7,5]},t:{admin:[3,2],console:[0,2],filters:[0,1],gone:[0,1],quiet:[0,5],supply:[0,1]},i:null},
+ {n:"Ironvale",h:"Teresa Alvarez",a:"Riverside",c:"structural-entry, aquatic, de-escalation",est:35.0,act:34.3,w:[8,8,9,8,7,8,9,10,11,12],s:"46,54,54,70,78,86,74,82,78,66,54,54,54,78,86,82,98,98,100,100,100,100,100,88,88,84,100,100,96,100,100,100,88,88,100,100,100,100,100,100,100,96,100,100,88,88,72,80,80,88,88,64,52,60,60,76,84,100,76,76,100,100,100,100,100,100,100,76,72,72",o:{b:[39,11,1],a:[26,6,7]},t:{admin:[2,2],filters:[0,2],gone:[0,2],phone:[2,0],routing:[3,0],supply:[0,2]},i:null},
+ {n:"Meteor Mite",h:"Kip",a:"Eastgate",c:"crowd-management, de-escalation, hazmat-tolerant",est:32.6,act:32.7,w:[11,12,10,11,12,11,10,4,2,1],s:"50,50,46,62,70,42,58,66,90,100,100,96,84,88,92,80,88,88,96,96,76,92,92,92,84,68,84,84,100,96,96,96,96,100,88,96,100,96,88,88,100,100,96,100,88,64,52,68,56,56,44,52,40,40,28,28,28,28,28,16,16,4,4,4,4,4,4,4,0,0",o:{b:[48,20,2],a:[3,3,8]},t:{},i:"Kip (4 Sep): Meteor Mite has been texting all week asking if something is broken because it's so quiet. Same week, same city, The Gale “hasn't stopped.”"},
+ {n:"Nightwell",h:"Marjorie Sung",a:"Midtown",c:"cold-weather, crowd-management, structural-entry",est:35.0,act:34.5,w:[15,14,15,16,15,15,16,18,20,21],s:"50,54,86,82,90,86,90,88,76,88,88,76,100,100,100,100,100,100,100,100,100,88,100,100,96,72,88,88,100,100,96,100,88,92,100,100,100,96,100,100,96,96,100,96,100,100,88,72,44,40,44,60,56,80,100,100,100,100,100,84,76,76,72,80,72,56,80,92,100,88",o:{b:[72,20,3],a:[47,15,8]},t:{admin:[0,1],console:[1,0],filters:[0,2],gone:[0,2],phone:[2,0],supply:[1,3]},i:null},
+ {n:"Sgt. Bulwark",h:"Halloran",a:"Foundry Row",c:"structural-entry, crowd-management, hazmat-tolerant, cold-weather",est:30.2,act:30.0,w:[9,9,10,9,8,9,10,10,11,11],s:"58,54,78,86,74,74,82,98,100,100,100,88,92,100,100,96,96,100,100,100,100,100,100,100,96,88,96,100,100,88,92,88,88,100,100,100,100,100,100,100,76,76,64,80,80,80,76,60,56,64,68,84,92,96,96,96,96,92,92,76,84,80,100,84,92,92,100,96,100,100",o:{b:[43,14,0],a:[26,6,7]},t:{},i:"Halloran (5 Sep): Bulwark mentioned a callout in August that went to someone else before he'd got his boots on. Halloran “didn't think much of it.”"},
+ {n:"Sgt. Falkirk",h:"Owen Bramwell",a:"Kingsbridge",c:"flight, structural-entry, aquatic",est:31.4,act:5.2,w:[10,10,11,10,9,10,11,13,15,16],s:"66,82,82,90,98,88,100,100,100,100,100,100,100,100,100,100,88,64,80,100,100,96,96,88,96,100,100,100,100,96,100,100,100,100,100,100,100,84,92,100,100,100,100,100,96,84,92,100,100,100,100,96,96,92,92,88,84,72,96,100,100,88,100,100,96,88,84,92,100,76",o:{b:[50,11,2],a:[36,8,8]},t:{console:[1,3],filters:[0,1],gone:[0,2],phone:[0,1],supply:[2,1]},i:null},
+ {n:"Stormwrack",h:"Renata Kovač",a:"Southport",c:"aquatic, cold-weather, crowd-management",est:47.6,act:47.5,w:[13,13,12,14,13,13,14,16,18,19],s:"58,58,66,90,100,76,84,92,100,100,88,84,100,100,100,100,100,88,72,80,96,84,80,80,96,100,100,100,100,84,72,72,80,100,100,96,96,100,100,96,100,96,100,88,76,64,52,56,56,52,56,72,88,80,80,100,84,68,76,84,88,100,100,100,100,96,100,96,100,76",o:{b:[65,17,0],a:[45,9,9]},t:{admin:[0,4],console:[3,0],filters:[0,2],gone:[0,1],routing:[3,0]},i:null},
+ {n:"The Drift",h:"Beatrice Calloway",a:"Greenway",c:"de-escalation, aquatic, hazmat-tolerant",est:47.6,act:47.7,w:[6,6,7,6,6,6,7,7,8,8],s:"66,74,74,74,74,70,78,66,90,98,100,100,100,100,96,96,96,96,100,100,100,100,100,100,96,96,100,100,100,100,100,100,100,100,88,88,88,76,84,100,100,100,100,100,96,96,96,72,80,88,88,100,96,100,88,88,100,100,100,100,100,88,84,84,100,88,88,88,88,84",o:{b:[33,5,1],a:[18,5,5]},t:{admin:[1,2],console:[2,1],filters:[0,1],gone:[0,1],phone:[1,0],routing:[1,0],supply:[1,2]},i:null},
+ {n:"The Gale",h:"Kip",a:"Eastgate",c:"flight, crowd-management, cold-weather",est:32.6,act:5.5,w:[13,12,13,14,13,13,15,17,20,21],s:"82,70,78,86,100,88,84,88,84,80,80,80,88,100,88,96,92,100,88,96,96,96,92,96,100,100,100,100,100,100,100,100,100,100,84,88,100,100,76,76,76,100,100,96,84,80,92,80,84,100,88,76,64,80,84,100,76,80,96,96,100,100,100,76,88,96,88,100,96,96",o:{b:[64,14,4],a:[48,13,8]},t:{},i:"Kip (4 Sep): The Gale “hasn't stopped, like, at all” and is exhausted, while Meteor Mite sits quiet in the same week and city."},
+ {n:"The Longcast",h:"Graham Petrov",a:"Lakeshore",c:"aquatic, cold-weather, de-escalation",est:38.6,act:38.1,w:[7,7,8,7,7,7,8,8,9,9],s:"38,38,38,46,58,58,66,70,78,78,78,78,86,82,90,98,100,100,100,88,96,84,84,92,100,100,100,88,100,100,96,100,100,100,88,88,96,80,88,96,96,100,100,100,100,100,96,72,72,80,80,88,88,92,88,96,60,76,76,76,76,84,88,76,84,84,92,100,100,96",o:{b:[34,10,1],a:[21,6,5]},t:{console:[1,4],filters:[0,2],gone:[0,1],phone:[1,0],supply:[2,0]},i:null},
+ {n:"The Undertow",h:"Desmond Okafor",a:"Harborside",c:"aquatic, hazmat-tolerant, structural-entry",est:40.4,act:39.6,w:[12,11,12,13,12,12,11,4,1,1],s:"58,46,62,62,78,86,86,94,98,100,96,100,100,100,88,88,100,100,92,100,100,100,100,100,100,100,100,96,100,100,100,100,88,92,92,92,88,88,96,100,100,100,100,88,76,68,44,44,32,28,16,16,16,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0",o:{b:[58,16,1],a:[3,2,9]},t:{admin:[0,2],console:[2,0],filters:[0,1],gone:[1,1],quiet:[0,10],supply:[1,3]},i:null},
+ {n:"Vesper",h:"Aunt Dot",a:"Old Town",c:"flight, de-escalation, hazmat-tolerant",est:38.0,act:6.3,w:[14,13,15,14,13,14,12,5,2,1],s:"58,54,78,94,88,100,88,96,100,100,100,100,88,100,100,100,100,96,96,96,100,84,84,100,100,100,88,100,100,100,100,100,100,88,88,88,100,100,96,88,96,96,88,96,96,84,80,84,68,76,76,64,64,64,64,28,16,16,4,4,4,4,4,4,0,0,0,0,0,0",o:{b:[70,13,3],a:[5,3,9]},t:{},i:"Aunt Dot (3 Sep): by the time Vesper gets downstairs and has a thumb on the screen, the ping has “gone to somebody else already,” more than it used to. There are also stretches where the phone “just sits there.”"}
+];
+const TH = {quiet:"Phone never goes off",gone:"Gone before they could answer",routing:"Who gets pinged",phone:"Phone notifications",filters:"Console filters",console:"Console usability",admin:"Accounts and admin",supply:"Supply and gear"};
+const WEEKS = ["29 Jun","6 Jul","13 Jul","20 Jul","27 Jul","3 Aug","10 Aug","17 Aug","24 Aug","31 Aug"];
+const BW = 44/7, AW = 26/7;
+const DAYS = []; for (let d=new Date(2026,5,29); d<=new Date(2026,8,6); d.setDate(d.getDate()+1)) DAYS.push(d.getDate()+" "+["Jun","Jul","Aug","Sep"][d.getMonth()-5]);
+
+const FW = {"The Undertow":55,"Farlight":57,"Meteor Mite":50,"Vesper":40,"Sgt. Bulwark":18,"The Drift":33,"Ironvale":20,"The Longcast":14,"Sgt. Falkirk":15,"Halfmoon":22,"Stormwrack":20,"Corporal Ashgrove":10,"The Gale":11,"Cindermark":8,"Nightwell":19,"Captain Vantage":9};
+R.forEach(r => {
+  r.fw = FW[r.n]/100;
+  r.sc = r.s.split(",").map(v => +v/100);
+  r.pb = r.o.b.reduce((x,y)=>x+y,0); r.pa = r.o.a.reduce((x,y)=>x+y,0);
+  r.wb = r.pb/BW; r.wa = r.pa/AW; r.chg = (r.wa-r.wb)/r.wb;
+  r.accb = r.o.b[0]/r.pb; r.acca = r.o.a[0]/r.pa;
+  r.missb = r.o.b[2]/r.pb; r.missa = r.o.a[2]/r.pa;
+  r.scb = r.sc[43]; r.sca = r.sc[r.sc.length-1];
+  r.tka = Object.values(r.t).reduce((x,v)=>x+v[1],0);
+  r.gap = r.act - r.est;
+});
+const med = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+const pct = v => Math.round(v*100)+"%";
+const sgn = v => (v>0?"+":"") + Math.round(v*100) + "%";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const order = [...R].sort((x,y)=>x.chg-y.chg);
+const tb = document.querySelector("#ov tbody");
+const XMAX = 22;
+order.forEach(r => {
+  const tr = document.createElement("tr"); tr.dataset.n = r.n;
+  const x1 = r.wb/XMAX*100, x2 = r.wa/XMAX*100, lo = Math.min(x1,x2), hi = Math.max(x1,x2);
+  const col = r.wa >= r.wb ? "var(--accent)" : "var(--hl)";
+  tr.innerHTML = `<td>${r.n}</td>
+   <td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" width="100%" height="14" style="display:block" aria-label="${r.wb.toFixed(1)} to ${r.wa.toFixed(1)} pings per week">
+     <line x1="${lo}" x2="${hi}" y1="5" y2="5" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+   </svg><div style="position:relative;height:0"><span style="position:absolute;top:-12px;left:calc(${x1}% - 5px)" class="dot" title="Before ${r.wb.toFixed(1)}"></span><span style="position:absolute;top:-12px;left:calc(${x2}% - 5px);background:${col}" class="dot" title="After ${r.wa.toFixed(1)}"></span></div>
+   <div style="font-size:11px;color:var(--muted)">${r.wb.toFixed(1)} → ${r.wa.toFixed(1)}</div></td>
+   <td class="num">${sgn(r.chg)}</td><td class="num">${pct(r.accb)} → ${pct(r.acca)}</td>
+   <td class="num" style="${r.missa>=0.4?"color:var(--hl);font-weight:500":""}">${pct(r.missb)} → ${pct(r.missa)}</td><td class="num">${r.tka}</td><td class="num" style="${r.sca<=0.1?"color:var(--hl);font-weight:500":""}">${r.scb.toFixed(2)} → ${r.sca.toFixed(2)}</td>`;
+  tr.querySelectorAll(".dot")[0].style.background = "var(--muted)";
+  tr.addEventListener("click", () => { select(r.n); document.getElementById("ph").scrollIntoView({behavior:"smooth"}); });
+  tb.appendChild(tr);
+});
+
+const pick = document.getElementById("pick");
+[...R].sort((x,y)=>x.n.localeCompare(y.n)).forEach(r => { const o=document.createElement("option"); o.value=r.n; o.textContent=r.n; pick.appendChild(o); });
+pick.addEventListener("change", e => select(e.target.value));
+
+const gW = WEEKS.map((_,i)=>R.map(r=>r.w[i]));
+const gS = DAYS.map((_,i)=>R.map(r=>r.sc[i]));
+const band = g => ({lo:g.map(a=>Math.min(...a)), hi:g.map(a=>Math.max(...a)), md:g.map(med)});
+const BWk = band(gW), BSc = band(gS);
+const grpOut = k => { const t=[0,0,0]; R.forEach(r=>r.o[k].forEach((v,i)=>t[i]+=v)); const s=t[0]+t[1]+t[2]; return t.map(v=>v/s*100); };
+const GB = grpOut("b"), GA = grpOut("a");
+
+let c1, c2, c3;
+function lineCfg(labels, b, mine, color, yMax, yFmt, release) {
+  const gridC = css("--line"), mu = css("--muted");
+  return { type:"line",
+    data:{ labels, datasets:[
+      {label:"Group range high", data:b.hi, borderWidth:0, pointRadius:0, backgroundColor:gridC, fill:"+1", order:3},
+      {label:"Group range low", data:b.lo, borderWidth:0, pointRadius:0, fill:false, order:2},
+      {label:"Group median", data:b.md, borderColor:mu, borderWidth:1.5, borderDash:[4,3], pointRadius:0, fill:false, order:1},
+      {label:"This responder", data:mine, borderColor:color, backgroundColor:color, borderWidth:2.5, pointRadius:labels.length>20?0:3, pointHoverRadius:5, fill:false, tension:0, order:0}
+    ]},
+    plugins:[{id:"rel", afterDatasetsDraw(c){ const x=c.scales.x,y=c.scales.y,ctx=c.ctx,p=x.getPixelForValue(release); ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle=css("--ink2"); ctx.beginPath(); ctx.moveTo(p,y.top); ctx.lineTo(p,y.bottom); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle=css("--ink2"); ctx.font="11px system-ui,sans-serif"; ctx.fillText("4.2",p+4,y.top+10); ctx.restore(); }}],
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
+      plugins:{ legend:{display:false}, tooltip:{ filter:i=>i.datasetIndex>=2, callbacks:{label:i=>i.dataset.label+": "+yFmt(i.parsed.y)} } },
+      scales:{ x:{grid:{display:false}, ticks:{color:mu,maxRotation:0,autoSkip:true,maxTicksLimit:6,font:{size:11}}},
+               y:{min:0,max:yMax,grid:{color:gridC},border:{display:false},ticks:{color:mu,font:{size:11},callback:yFmt}} } } };
+}
+
+function select(name) {
+  const r = R.find(x=>x.n===name); pick.value = name;
+  document.querySelectorAll("#ov tr").forEach(tr => tr.classList.toggle("on", tr.dataset.n===name));
+  document.getElementById("meta").textContent = `Handler: ${r.h} · Area: ${r.a} · Capabilities: ${r.c}`;
+  const color = r.wa >= r.wb ? css("--accent") : css("--hl");
+  ["lg1","lg2"].forEach(id=>document.getElementById(id).style.background=color);
+  ["lgn1","lgn2"].forEach(id=>document.getElementById(id).textContent=r.n);
+
+  const rk = (arr, v, desc) => 1 + arr.filter(a => desc ? a>v : a<v).length;
+  const chgs = R.map(x=>x.chg), accs = R.map(x=>x.acca), tks = R.map(x=>x.tka), scs = R.map(x=>x.sc[x.sc.length-1]);
+  const last = r.sc[r.sc.length-1];
+  document.getElementById("tiles").innerHTML = `
+   <div class="tile"><div class="l">Pings per week</div><div class="v">${r.wb.toFixed(1)} → ${r.wa.toFixed(1)}</div><div class="c">${sgn(r.chg)} · group median ${sgn(med(chgs))} · rank ${rk(chgs,r.chg,false)} of 16 for drop</div></div>
+   <div class="tile"><div class="l">Missed-ping share</div><div class="v">${pct(r.missb)} → ${pct(r.missa)}</div><div class="c">first week after 4.2: ${pct(r.fw)} · group median after ${pct(med(R.map(x=>x.missa)))}</div></div>
+   <div class="tile"><div class="l">Acceptance</div><div class="v">${pct(r.accb)} → ${pct(r.acca)}</div><div class="c">group median after ${pct(med(accs))}</div></div>
+   <div class="tile"><div class="l">Rebuilt score, 11 Aug → 6 Sep</div><div class="v">${r.scb.toFixed(2)} → ${last.toFixed(2)}</div><div class="c">group median ${med(R.map(x=>x.scb)).toFixed(2)} → ${med(scs).toFixed(2)} · ${rk(scs,last,false)===1?"lowest in group":"rank "+rk(scs,last,false)+" of 16 from lowest"}</div></div>
+   <div class="tile"><div class="l">Tickets after 4.2</div><div class="v">${r.tka}</div><div class="c">group median ${med(tks)} · ${r.tka===0?"none filed":"rank "+rk(tks,r.tka,true)+" of 16"}</div></div>`;
+
+  fillText(r);
+  if (!window.Chart) { document.querySelectorAll(".chart").forEach(el => el.innerHTML = '<p class="meta" style="color:var(--muted)">This chart needs an internet connection to draw.</p>'); return; }
+  if (c1) c1.destroy(); if (c2) c2.destroy(); if (c3) c3.destroy();
+  c1 = new Chart(document.getElementById("c1"), lineCfg(WEEKS, BWk, r.w, color, 22, v=>Math.round(v), 6));
+  c2 = new Chart(document.getElementById("c2"), lineCfg(DAYS, BSc, r.sc, color, 1, v=>(+v).toFixed(2), 44));
+
+  const mine = k => r.o[k].map(v=>v/r[k==="b"?"pb":"pa"]*100);
+  const MB = mine("b"), MA = mine("a"), mu = css("--muted");
+  const seg = (lbl,i,col) => ({label:lbl, data:[MB[i],GB[i],MA[i],GA[i]], backgroundColor:col, borderColor:css("--bg"), borderWidth:{right:2}, borderSkipped:false, maxBarThickness:22});
+  c3 = new Chart(document.getElementById("c3"), { type:"bar",
+    data:{ labels:[["This responder","before"],["Group","before"],["This responder","after"],["Group","after"]], datasets:[seg("Taken",0,"#1baf7a"), seg("Turned down",1,"#b4b2a9"), seg("Missed",2,"#eb6834")] },
+    options:{ indexAxis:"y", responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:i=>i.dataset.label+": "+Math.round(i.parsed.x)+"%"}} },
+      scales:{ x:{stacked:true,min:0,max:100,grid:{color:css("--line")},border:{display:false},ticks:{color:mu,callback:v=>v+"%",font:{size:11}}},
+               y:{stacked:true,grid:{display:false},ticks:{color:mu,font:{size:11}}} } } });
+}
+
+function fillText(r) {
+  const gaps = R.map(x=>x.gap);
+  document.getElementById("travel").innerHTML = `<tr><th></th><th class="num">This responder</th><th class="num">Group median</th></tr>
+   <tr><td>System estimate, average across 15 areas</td><td class="num">${r.est.toFixed(1)} min</td><td class="num">${med(R.map(x=>x.est)).toFixed(1)} min</td></tr>
+   <tr><td>Actual travel time, average</td><td class="num">${r.act.toFixed(1)} min</td><td class="num">${med(R.map(x=>x.act)).toFixed(1)} min</td></tr>
+   <tr><td>Actual minus estimate</td><td class="num" style="${Math.abs(r.gap)>5?"color:var(--hl);font-weight:500":""}">${r.gap>0?"+":""}${r.gap.toFixed(1)} min</td><td class="num">${med(gaps).toFixed(1)} min</td></tr>`;
+
+  const keys = Object.keys(TH).filter(k=>r.t[k]);
+  document.getElementById("tickets").innerHTML = keys.length
+    ? `<tr><th>Theme</th><th class="num">Before</th><th class="num">After</th></tr>` + keys.map(k=>`<tr><td>${TH[k]}</td><td class="num">${r.t[k][0]}</td><td class="num">${r.t[k][1]}</td></tr>`).join("")
+    : `<tr><td style="color:var(--muted)">No tickets filed about ${r.n}.</td></tr>`;
+  document.getElementById("intv").innerHTML = r.i ? `<blockquote>${r.i}</blockquote>` : `<p class="meta" style="margin:0;color:var(--muted)">Not mentioned in the four September interviews.</p>`;
+}
+select("Farlight");
+</script>
+</body>
+</html>

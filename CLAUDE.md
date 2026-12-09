@@ -137,3 +137,30 @@ Wiki comments and briefs refer to people by role. Here's who each role is:
   - `02-super-hearing/4.2-one-pager.md`: for the team, with three ranked
     hypotheses: misses count as a "no," the ping wait is too short, and
     travel time has too much weight.
+- Module 3, the main finding: missed pings are the driving force.
+  - Before 4.2, all 16 responders missed 5% of pings or fewer.
+  - In the first week after, Farlight (57%), The Undertow (55%), Meteor
+    Mite (50%) and Vesper (40%) missed about half; the others missed
+    8–33%.
+  - The four didn't turn down more pings than before.
+  - Rebuilt scores: all 16 were between 0.80 and 1.00 on 11 Aug; the four
+    were at 0.00 by 6 Sep.
+- Not proven: that these four usually answer between 60 and 90 seconds.
+  The database has no answer-time data, so Wen or the phone app's logs
+  would need to confirm it.
+- Travel times: the system estimates about 32–38 minutes for Vesper,
+  The Gale and Sgt. Falkirk (all three can fly), but the real time is about
+  5–6 minutes. For everyone else the estimate is within about a minute.
+  This doesn't line up with who went quiet.
+- My two-sentence pitch, the "people" version: since 4.2, four responders
+  have gone almost silent, losing about 70% of their pings, while others
+  are overloaded with up to 43% more. Handlers in both the tickets and the
+  interviews say pings vanish before responders can answer, and nobody can
+  see why.
+- Module 3 file: `03-rewind/responder-profiles.html`. It's an interactive
+  overview and per-responder profile covering:
+  - all seven measures
+  - missed-ping share
+  - the rebuilt score before and after 4.2
+
+  The charts need an internet connection to draw.
