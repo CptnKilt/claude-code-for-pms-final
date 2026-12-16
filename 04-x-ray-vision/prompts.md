@@ -24,7 +24,7 @@ It then saves your work to GitHub.
 
 ## What I found
 
-**Lab A, the code:** Our theory for what is happening to responders is ___, because ___.
+**Lab A, the code:** Our theory for what is happening to responders is slow responders get stuck, because misses count as no and the code does not allow for the score to recover on its own.
 
 **Lab B, Marcus's question:** Our answer to Marcus is ___, because ___.
 
