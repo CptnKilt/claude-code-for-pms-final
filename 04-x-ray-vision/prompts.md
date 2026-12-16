@@ -28,4 +28,4 @@ It then saves your work to GitHub.
 
 **Lab B, Marcus's question:** Our answer to Marcus is it wasn't a decision, it fell out that way, because the code treats a missed ping the same as a "no," so slow responders were punished as if they'd refused.
 
-**Lab C, how the code scores responders:** Our verdict on what the code does to responders is ___, because ___.
+**Lab C, how the code scores responders:** Our verdict on what the code does to responders is that it creates a one-way trap: it's easy to fall to the bottom of the ranking and nearly impossible to climb back, while the work piles onto whoever stays on top, because a miss costs more than a yes earns, the score never recovers on its own, and a low score means fewer chances to earn it back.
