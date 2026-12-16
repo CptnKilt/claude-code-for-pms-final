@@ -57,6 +57,18 @@ Please add the score data before and after in the overview and the profile
 
 open the responder profiles page
 
+### 11.
+
+What would be your answer for Lab A
+
+### 12.
+
+What would be your answer for Lab B
+
+### 13.
+
+What would be your answer for Lab C
+
 ---
 
 ## What I found
