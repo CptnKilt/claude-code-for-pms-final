@@ -61,7 +61,7 @@ open the responder profiles page
 
 ## What I found
 
-**Lab A, the pings:** The number we would defend is ___, and it came from ___.
+**Lab A, the pings:** The number we would defend is the missed pings per week, and it came from the pings table.
 
 **Lab B, the pings and the tickets:** The pings and the tickets ___.
 
