@@ -65,4 +65,4 @@ open the responder profiles page
 
 **Lab B, the pings and the tickets:** The pings and the tickets agree, but pings show more affected.
 
-**Lab C, one responder:** What happened to ___ was ___.
+**Lab C, one responder:** What happened to Vesper was pings vanished, score hit zero.

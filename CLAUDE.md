@@ -164,3 +164,4 @@ Wiki comments and briefs refer to people by role. Here's who each role is:
   - the rebuilt score before and after 4.2
 
   The charts need an internet connection to draw.
+- The responder I picked: Vesper
