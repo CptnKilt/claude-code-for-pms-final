@@ -16,9 +16,23 @@ It then saves your work to GitHub.
 
 ### 1.
 
+summarize what the routing code does
+
 ### 2.
 
+What would be your answer for Lab A
+
 ### 3.
+
+What is the question that Marcus asked
+
+### 4.
+
+What would be your answer for Lab B
+
+### 5.
+
+What would be your answer for Lab C
 
 ---
 

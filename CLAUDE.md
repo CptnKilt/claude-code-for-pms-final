@@ -165,3 +165,22 @@ Wiki comments and briefs refer to people by role. Here's who each role is:
 
   The charts need an internet connection to draw.
 - The responder I picked: Vesper
+- Module 4, the ranking weights before → after 4.2:
+  - travel time 0.45 → 0.60
+  - recent acceptance 0.40 → 0.25
+  - capability match 0.15, unchanged
+
+  Travel time scores 0 at 45 minutes or more, based on the system's
+  estimate. Because a miss costs 0.12 and a yes earns 0.08, a responder who
+  takes fewer than 60% of their pings loses score over time.
+- In history.py, a 2019 note asks whether the score should drift back
+  toward 0.5 over time. It ends "Leaving it as-is for now." It was never
+  revisited when 4.2 made misses far more common.
+- My answer to Marcus: it wasn't a decision, it fell out that way. The code
+  can't tell a missed ping from a "no," and nothing in the release notes,
+  roadmap or Priya's handover shows anyone deciding it. Wen should confirm.
+- My verdict on the code: it's a one-way trap. The trap was there before
+  4.2; the 60-second wait set it off by making misses common.
+- With travel time now 60% of the ranking, the system's wrong estimates
+  for the three responders who can fly (about 30 minutes too long) count
+  for more.
