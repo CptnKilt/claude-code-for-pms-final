@@ -63,6 +63,6 @@ open the responder profiles page
 
 **Lab A, the pings:** The number we would defend is the missed pings per week, and it came from the pings table.
 
-**Lab B, the pings and the tickets:** The pings and the tickets ___.
+**Lab B, the pings and the tickets:** The pings and the tickets agree, but pings show more affected.
 
 **Lab C, one responder:** What happened to ___ was ___.
