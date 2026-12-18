@@ -202,3 +202,18 @@ Wiki comments and briefs refer to people by role. Here's who each role is:
   rebalance, acceptance back to 75% or more. The exact penalty and
   recovery values are for Wen; the prototype's recovery curve is
   illustrative.
+- Module 6: the review-checklist skill (`.claude/skills/review-checklist/`)
+  runs six strict checks: problem and evidence, affected person's view,
+  named owner, measurable success, tight scope, next steps. Verdict: 0
+  flags = ready, 1–2 = needs work, 3+ = send back.
+- On my Module 5 brief it flagged three: no owner for the build, six
+  builds bundled in one ask, no next steps. Its evidence and user view
+  passed.
+- Preview of the four product briefs (run in chat, not yet scheduled):
+  Bulk Callout, Handler Phone App and Requisition Approval Chains each got
+  3 flags; Routing Override Audit Log got 1 (no success measure).
+- I'd send back Requisition Approval Chains first: it's committed for 4.3
+  but its scope ballooned and what ships together is TBD. The skill can't
+  see the roadmap, so that tie-break was my call.
+- Still to do: set up the Monday 9am scheduled run that writes
+  `06-sidekicks/monday-run.md`, and build `final-presentation.html`.

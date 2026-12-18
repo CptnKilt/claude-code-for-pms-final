@@ -18,15 +18,18 @@ GitHub.
 ---
 
 ### 1.
+Interview me
 
 ### 2.
+What would be your answer for Lab A
 
 ### 3.
+What would your answer to Lab B
 
 ---
 
 ## What I found
 
-**Lab A, the skill:** My skill checks ___, and on my director brief it flagged ___.
+**Lab A, the skill:** My skill checks whether a brief has a clear problem backed by evidence, the affected person's view, a named owner, a measurable success target, a tight scope and next steps, and on my director brief it flagged no owner for the build, too much bundled into one ask, and no next steps.
 
-**Lab B, the schedule:** I would send back ___ first, because ___.
+**Lab B, the schedule:** I would send back Requisition Approval Chains first, because it's committed for 4.3 but its scope has ballooned from one approval step to five features, and what ships together is still TBD.
