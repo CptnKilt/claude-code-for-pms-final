@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slow isn't "no": Aunt Dot's view</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#f6f5f2; --card:#fff; --ink:#1f1f1f; --muted:#6b6b6b; --line:#e3e1dc;
+    --today:#eb6834; --prop:#2a78d6; --ok:#1baf7a; --gray:#9a9a9a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{max-width:900px;margin:0 auto;padding:24px 20px 8px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .bar{max-width:900px;margin:12px auto 0;padding:0 20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:3px}
+  .toggle button{border:0;background:none;padding:7px 16px;border-radius:999px;font-size:14px;cursor:pointer;color:var(--muted)}
+  .toggle button.on[data-mode=today]{background:var(--today);color:#fff}
+  .toggle button.on[data-mode=proposed]{background:var(--prop);color:#fff}
+  .steps{display:flex;gap:6px;flex-wrap:wrap}
+  .steps button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--muted)}
+  .steps button.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+  main{max-width:900px;margin:16px auto 40px;padding:0 20px}
+  .frame{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .chrome{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .chrome b{color:var(--ink)}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;color:#fff}
+  .tag.today{background:var(--today)} .tag.proposed{background:var(--prop)}
+  .screen{padding:22px 22px 26px;min-height:330px}
+  .screen h2{font-size:18px;margin:0 0 4px}
+  .screen .lead{color:var(--muted);margin:0 0 18px;font-size:14px}
+  .row{display:flex;gap:18px;flex-wrap:wrap}
+  .col{flex:1 1 260px}
+  .ping{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;gap:16px;align-items:center}
+  .ping .what{flex:1}
+  .ping .what b{display:block;font-size:15px}
+  .ping .what span{color:var(--muted);font-size:13px}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  .btns span{font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line)}
+  .btns .yes{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .ring{position:relative;width:86px;height:86px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:22px}
+  .ring .num small{font-size:10px;font-weight:500;color:var(--muted)}
+  .blank{width:86px;height:86px;border-radius:50%;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--gray);font-size:22px;flex:none}
+  .note{border-left:3px solid var(--line);padding:8px 12px;font-size:14px;color:var(--muted);margin-top:16px}
+  .note.today{border-color:var(--today)} .note.proposed{border-color:var(--prop)}
+  .msg{border-radius:10px;padding:12px 14px;font-size:14px;margin-top:10px}
+  .msg.grey{background:#f1f0ed;color:var(--muted)}
+  .msg.blue{background:#eaf2fc;color:#18467e}
+  .msg.warn{background:#fdf0ea;color:#8a3410}
+  .feed{list-style:none;margin:0;padding:0;font-size:14px}
+  .feed li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+  .feed li span{color:var(--muted)}
+  .pill{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .pill.taken{background:#e3f6ee;color:#0e6b49}
+  .pill.no{background:#eee;color:#555}
+  .pill.missed{background:#fdeee6;color:#a63f12}
+  .pill.gone{background:#eee;color:#777}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:6px;border-bottom:1px solid var(--line)}
+  .bars div{flex:1;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden}
+  .bars i{display:block}
+  .bars .t{background:var(--ok)} .bars .d{background:var(--gray)} .bars .m{background:var(--today)} .bars .x{background:#cfcfcf}
+  .axis{display:flex;gap:6px;font-size:10px;color:var(--muted);margin-top:4px}
+  .axis span{flex:1;text-align:center}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .notif{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.06);max-width:440px}
+  .notif .dot{width:34px;height:34px;border-radius:9px;background:var(--prop);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+  .notif b{display:block;font-size:14px} .notif span{font-size:13px;color:var(--muted)}
+  .empty{border:2px dashed var(--line);border-radius:12px;padding:40px;text-align:center;color:var(--gray);max-width:440px}
+  .meter{height:12px;background:#eee;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  .meter i{display:block;height:100%}
+  .kpi{font-size:28px;font-weight:700}
+  .kpi small{font-size:13px;font-weight:500;color:var(--muted)}
+  .nav{display:flex;justify-content:space-between;margin-top:14px}
+  .nav button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .nav button:disabled{opacity:.35;cursor:default}
+  .foot{font-size:12px;color:var(--muted);margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Slow isn't "no": what Aunt Dot would see</h1>
+  <p class="sub">Aunt Dot handles Vesper. Click through each step, and switch between <b>Today</b> (since 4.2) and <b>Proposed</b>.</p>
+</header>
+
+<div class="bar">
+  <div class="toggle" role="group" aria-label="View">
+    <button data-mode="today" class="on">Today</button>
+    <button data-mode="proposed">Proposed</button>
+  </div>
+  <div class="steps" id="steps"></div>
+</div>
+
+<main>
+  <div class="frame">
+    <div class="chrome"><span><b>Rook Dispatch</b> · Handler console · Aunt Dot</span><span id="modeTag" class="tag today">Today</span></div>
+    <div class="screen" id="screen"></div>
+  </div>
+  <div class="nav"><button id="prev">← Back</button><button id="next">Next →</button></div>
+  <p class="foot">Ping counts are Vesper's real weekly numbers from the pings table (29 Jun–6 Sep 2026). The score line for Today is our rebuild from the routing rules. The Proposed score line is <b>illustrative</b>: Wen will set the real values. Rough prototype, not a design spec.</p>
+</main>
+
+<script>
+const weeks = ["29 Jun","6 Jul","13 Jul","20 Jul","27 Jul","3 Aug","10 Aug","17 Aug","24 Aug","31 Aug"];
+const data  = [[11,3,0],[10,2,1],[13,1,1],[11,3,0],[11,1,1],[12,2,0],[6,2,4],[1,1,3],[0,1,1],[0,0,1]]; // taken, declined, missed
+const PRE = 14;
+
+let mode = "today", step = 0, timer = null;
+
+const steps = [
+  {name:"1 · A ping arrives", render: pingArrives},
+  {name:"2 · Time runs out", render: missed},
+  {name:"3 · Vesper's week", render: history},
+  {name:"4 · Getting told", render: alert},
+  {name:"5 · The way back", render: recovery},
+];
+
+function pingArrives(){
+  if(mode==="today") return `
+    <h2>A callout ping arrives for Vesper</h2>
+    <p class="lead">Callout #4471 · Harbour district · capability: aerial</p>
+    <div class="ping"><div class="blank">?</div>
+      <div class="what"><b>New callout: Harbour district</b><span>Vesper is on the list</span>
+      <div class="btns"><span class="yes">Take it</span><span>Turn down</span></div></div></div>
+    <div class="note today">No clock is shown. Neither Dot nor Vesper can tell the window is now 60 seconds, down from 90.</div>`;
+  return `
+    <h2>A callout ping arrives for Vesper</h2>
+    <p class="lead">Callout #4471 · Harbour district · capability: aerial</p>
+    <div class="ping"><div class="ring">${ringSvg()}<div class="num"><span id="cd">60</span><small>sec left</small></div></div>
+      <div class="what"><b>New callout: Harbour district</b><span>Vesper is on the list</span>
+      <div class="btns"><span class="yes">Take it</span><span>Turn down</span></div></div></div>
+    <div class="note proposed">Every ping shows a countdown, so both Vesper and Dot know exactly how long is left. <i>(Sped up 4× here.)</i></div>`;
+}
+
+function ringSvg(){
+  const r=38,c=2*Math.PI*r;
+  return `<svg width="86" height="86"><circle cx="43" cy="43" r="${r}" fill="none" stroke="#eee" stroke-width="7"/>
+    <circle id="arc" cx="43" cy="43" r="${r}" fill="none" stroke="var(--prop)" stroke-width="7" stroke-linecap="round"
+    stroke-dasharray="${c}" stroke-dashoffset="0"/></svg>`;
+}
+function startCountdown(){
+  const arc=document.getElementById("arc"), cd=document.getElementById("cd");
+  if(!arc) return;
+  const c=2*Math.PI*38; let s=60;
+  timer=setInterval(()=>{
+    s-=1; if(s<0) s=60;
+    cd.textContent=s;
+    arc.style.strokeDashoffset = c*(1-s/60);
+    arc.style.stroke = s<=15 ? "var(--today)" : "var(--prop)";
+  },250);
+}
+
+function missed(){
+  if(mode==="today") return `
+    <h2>Vesper doesn't answer in time</h2>
+    <p class="lead">Vesper was on the way down from upstairs.</p>
+    <div class="msg grey">Callout #4471 was assigned to another responder.</div>
+    <ul class="feed" style="margin-top:14px">
+      <li>What the system records <span class="pill no">Turned down</span></li>
+      <li>Score change <span>−0.12, same as a "no"</span></li>
+    </ul>
+    <div class="note today">The system can't tell a miss from a refusal, and Dot never sees either the label or the penalty.</div>`;
+  return `
+    <h2>Vesper doesn't answer in time</h2>
+    <p class="lead">Vesper was on the way down from upstairs.</p>
+    <div class="msg blue">Callout #4471 timed out and moved to the next responder. Recorded as <b>missed</b>, not turned down.</div>
+    <ul class="feed" style="margin-top:14px">
+      <li>What the system records <span class="pill missed">Missed</span></li>
+      <li>Score change <span>smaller than a "no" (e.g. −0.06)</span></li>
+    </ul>
+    <div class="note proposed">Being slow isn't the same as refusing. Misses still count, just for less.</div>`;
+}
+
+function barsHtml(showMissed){
+  const max=PRE+1;
+  const cols=data.map(([t,d,m])=>{
+    const h=v=>`height:${v/max*100}%`;
+    return showMissed
+      ? `<div><i class="t" style="${h(t)}"></i><i class="d" style="${h(d)}"></i><i class="m" style="${h(m)}"></i></div>`
+      : `<div><i class="x" style="${h(t+d+m)}"></i></div>`;
+  }).join("");
+  return `<div class="bars">${cols}</div><div class="axis">${weeks.map(w=>`<span>${w}</span>`).join("")}</div>`;
+}
+
+function history(){
+  if(mode==="today") return `
+    <h2>Vesper's pings, week by week</h2>
+    <p class="lead">What Dot can piece together from the console today.</p>
+    ${barsHtml(false)}
+    <div class="legend"><span><i style="background:#cfcfcf"></i>Pings (no breakdown shown)</span></div>
+    <div class="note today">Vesper went from about 14 pings a week to 1. Nothing says why. In her interview, Dot said the phone "just sits there."</div>`;
+  const last6 = "Vesper missed 4 of the last 6 pings, so Vesper is being offered fewer.";
+  return `
+    <h2>Vesper's pings, week by week</h2>
+    <p class="lead">Split into taken, turned down and missed, with a plain explanation.</p>
+    ${barsHtml(true)}
+    <div class="legend"><span><i style="background:var(--ok)"></i>Taken</span><span><i style="background:var(--gray)"></i>Turned down</span><span><i style="background:var(--today)"></i>Missed</span></div>
+    <div class="msg blue"><b>Why fewer pings?</b> ${last6} Turn-downs haven't changed; the misses started the week of 10 Aug.</div>`;
+}
+
+function alert(){
+  if(mode==="today") return `
+    <h2>Does anyone tell Dot?</h2>
+    <p class="lead">Week of 17 Aug: Vesper's pings drop from 12 to 5.</p>
+    <div class="empty">No notification.<br><small>Dot finds out from the silence, or from Vesper.</small></div>
+    <div class="note today">Dot never filed a ticket. Handlers in the tickets and interviews say they can't see what's going on.</div>`;
+  return `
+    <h2>Does anyone tell Dot?</h2>
+    <p class="lead">Week of 17 Aug: Vesper's pings drop from 12 to 5.</p>
+    <div class="notif"><div class="dot">R</div><div>
+      <b>Vesper's pings dropped by more than half this week</b>
+      <span>3 of 5 pings were missed before Vesper could answer. Vesper is being offered fewer pings until that improves. <u>See why →</u></span></div></div>
+    <div class="note proposed">Dot hears about it in the first week, when she can still do something, not after a month of silence.</div>`;
+}
+
+function scoreSvg(points,color,dash){
+  const W=560,H=150,p=24;
+  const x=i=>p+i*(W-2*p)/(points.length-1), y=v=>H-p-v*(H-2*p);
+  const d=points.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="3" ${dash?'stroke-dasharray="6 5"':''} stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function recovery(){
+  const W=560,H=150,p=24, y=v=>H-p-v*(H-2*p);
+  const labels=["3 Aug","10 Aug","17 Aug","24 Aug","31 Aug","7 Sep","14 Sep","21 Sep"];
+  const todayPts=[0.92,0.90,0.48,0.18,0.04,0,0,0];
+  const propPts =[0.92,0.90,0.66,0.52,0.50,0.58,0.66,0.74];
+  const grid=`<line x1="${p}" x2="${W-p}" y1="${y(0.5)}" y2="${y(0.5)}" stroke="#ddd" stroke-dasharray="3 4"/>
+    <text x="${W-p}" y="${y(0.5)-5}" font-size="10" text-anchor="end" fill="#999">neutral 0.5</text>
+    <line x1="${p}" x2="${W-p}" y1="${y(0)}" y2="${y(0)}" stroke="#ccc"/>`;
+  const axis=`<div class="axis" style="padding:0 18px">${labels.map(l=>`<span>${l}</span>`).join("")}</div>`;
+  if(mode==="today") return `
+    <h2>How does Vesper get back?</h2>
+    <p class="lead">Vesper's score, which decides place in the ranking (0 to 1).</p>
+    <div class="row"><div class="col" style="flex:2 1 380px">
+      <svg viewBox="0 0 ${W} ${H}" width="100%">${grid}${scoreSvg(todayPts,"var(--today)")}</svg>${axis}</div>
+      <div class="col"><div class="kpi">0.00 <small>score</small></div>
+      <div class="meter"><i style="width:0%;background:var(--today)"></i></div>
+      <div class="msg warn">At the bottom of the list. Almost no pings means almost no chance to earn the score back, and it never recovers on its own.</div></div></div>
+    <div class="note today">A one-way trap: easy to fall, nearly impossible to climb back.</div>`;
+  return `
+    <h2>How does Vesper get back?</h2>
+    <p class="lead">Vesper's score, which decides place in the ranking (0 to 1).</p>
+    <div class="row"><div class="col" style="flex:2 1 380px">
+      <svg viewBox="0 0 ${W} ${H}" width="100%">${grid}${scoreSvg(todayPts,"#d8d8d8",true)}${scoreSvg(propPts,"var(--prop)")}</svg>${axis}
+      <div class="legend"><span><i style="background:var(--prop)"></i>Proposed (illustrative)</span><span><i style="background:#d8d8d8"></i>Today</span></div></div>
+      <div class="col"><div class="kpi">0.66 <small>score · climbing</small></div>
+      <div class="meter"><i style="width:66%;background:var(--prop)"></i></div>
+      <div class="msg blue"><b>On the way back.</b> Smaller penalties kept Vesper off the floor, and the score drifts back toward neutral over time. Each ping Vesper takes speeds it up. <b>Back to normal in about 2 weeks.</b></div></div></div>
+    <div class="note proposed">Nobody gets stuck at zero. This answers Wen's 2019 note: "Leaving it as-is for now."</div>`;
+}
+
+function render(){
+  clearInterval(timer);
+  document.getElementById("screen").innerHTML = steps[step].render();
+  document.querySelectorAll(".toggle button").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode));
+  const tag=document.getElementById("modeTag"); tag.className="tag "+mode; tag.textContent = mode==="today"?"Today":"Proposed";
+  document.querySelectorAll("#steps button").forEach((b,i)=>b.classList.toggle("on", i===step));
+  document.getElementById("prev").disabled = step===0;
+  document.getElementById("next").disabled = step===steps.length-1;
+  if(mode==="proposed" && step===0) startCountdown();
+}
+
+document.getElementById("steps").innerHTML = steps.map((s,i)=>`<button data-i="${i}">${s.name}</button>`).join("");
+document.querySelectorAll("#steps button").forEach(b=>b.onclick=()=>{step=+b.dataset.i;render();});
+document.querySelectorAll(".toggle button").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render();});
+document.getElementById("prev").onclick=()=>{if(step>0){step--;render();}};
+document.getElementById("next").onclick=()=>{if(step<steps.length-1){step++;render();}};
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowRight") document.getElementById("next").click();
+  if(e.key==="ArrowLeft") document.getElementById("prev").click();
+  if(e.key==="t") {mode = mode==="today"?"proposed":"today"; render();}
+});
+render();
+</script>
+</body>
+</html>

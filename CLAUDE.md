@@ -184,3 +184,21 @@ Wiki comments and briefs refer to people by role. Here's who each role is:
 - With travel time now 60% of the ranking, the system's wrong estimates
   for the three responders who can fly (about 30 minutes too long) count
   for more.
+- Module 5: Helen asked for a rough, clickable one-pager of what we'd
+  build instead, from the affected person's view, before any code change.
+  Files: `05-super-speed/brief.md` and `05-super-speed/prototype.html`
+  (5 steps, Today vs Proposed toggle).
+- The brief is written from Aunt Dot's point of view (Vesper's handler).
+  Vesper went from about 14 pings a week before 4.2 to 1 by the week of
+  31 Aug.
+- The proposed fix: a miss costs less than a "no" (for example half), and
+  scores drift back toward 0.5. Dot also gets a "why fewer pings" message,
+  a taken/turned down/missed split, a recovery estimate, an early alert,
+  and a countdown on every ping.
+- The brief leaves out travel-time estimates and the ping wait length.
+  Overloaded responders are treated as a side effect to measure.
+  Availability Confidence is noted as related but not included.
+- Success measures: no score at zero for more than a week, ping counts
+  rebalance, acceptance back to 75% or more. The exact penalty and
+  recovery values are for Wen; the prototype's recovery curve is
+  illustrative.

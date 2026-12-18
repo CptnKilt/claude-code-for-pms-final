@@ -16,8 +16,10 @@ GitHub.
 ---
 
 ### 1.
+Interview me
 
 ### 2.
+What would be your answer for Lab A
 
 ### 3.
 
@@ -25,4 +27,4 @@ GitHub.
 
 ## What I found
 
-**Lab A, the brief:** My brief fixes ___ for ___, and it leaves out ___.
+**Lab A, the brief:** My brief fixes slow responders being treated as if they'd refused and getting stuck at zero with no way back for handlers like Aunt Dot (and the responders they look after, like Vesper), and it leaves out travel-time estimates and the length of the ping wait.
