@@ -215,5 +215,17 @@ Wiki comments and briefs refer to people by role. Here's who each role is:
 - I'd send back Requisition Approval Chains first: it's committed for 4.3
   but its scope ballooned and what ships together is TBD. The skill can't
   see the roadmap, so that tie-break was my call.
-- Still to do: set up the Monday 9am scheduled run that writes
-  `06-sidekicks/monday-run.md`, and build `final-presentation.html`.
+- The Monday run is set up as the app's scheduled task "Rook: Monday brief
+  review" (Mondays 9am, Auto mode). It overwrites
+  `06-sidekicks/monday-run.md` and doesn't save to GitHub on its own.
+- Its first run (22 Dec) matched the preview: 3/3/3/1 flags. The skill's
+  own tie-break picks Bulk Callout (no owner at all). My Requisition
+  Approval Chains call adds the 4.3 commitment, which the skill can't see.
+- `final-presentation.html` (top of the folder) is "The Case of the
+  Vanishing Pings": a 13-scene, about 2-minute auto-playing hype video in a
+  comic-book plus delivery-order-tracker style, with generated sound
+  effects. It ends with the ask to Helen and a credits roll of what I
+  learned.
+- The prototype is built into the presentation (scene 10 pauses so I can
+  click through it live). If `prototype.html` changes, that copy needs
+  refreshing.
