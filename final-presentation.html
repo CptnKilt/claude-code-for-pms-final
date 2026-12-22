@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Case of the Vanishing Pings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --ink:#111; --paper:#fffdf5; --red:#e8402c; --yellow:#ffd23f; --blue:#2a6fdb; --sky:#bfe3ff;
+    --green:#1baf7a; --gray:#8d8d8d;
+    --head:Impact,Haettenschweiler,"Arial Narrow Bold","Arial Black",sans-serif;
+    --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#1a1a1a;overflow:hidden;font-family:var(--body);color:var(--ink)}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:1280px;height:720px;flex:none;transform-origin:center center;overflow:hidden;
+    background:var(--yellow);
+    background-image:radial-gradient(circle, rgba(0,0,0,.13) 1.3px, transparent 1.6px);
+    background-size:11px 11px;border:6px solid var(--ink)}
+
+  /* ---------- order tracker ---------- */
+  #tracker{position:absolute;left:0;right:0;top:0;height:64px;background:var(--paper);border-bottom:5px solid var(--ink);
+    display:flex;align-items:center;padding:0 22px;gap:14px;z-index:20}
+  #tracker .brand{font-family:var(--head);font-size:22px;letter-spacing:1px;white-space:nowrap}
+  #tracker .brand b{color:var(--red)}
+  #track{position:relative;flex:1;height:36px;margin-left:10px}
+  #track .rail{position:absolute;left:14px;right:14px;top:16px;height:5px;background:#ddd;border-radius:3px}
+  #track .fill{position:absolute;left:14px;top:16px;height:5px;background:var(--red);border-radius:3px;transition:width .8s ease}
+  #track .stop{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:10.5px;font-weight:700;color:#999;width:110px}
+  #track .stop i{display:block;width:16px;height:16px;margin:10px auto 2px;border-radius:50%;background:#fff;border:3px solid #ccc}
+  #track .stop.done{color:var(--ink)} #track .stop.done i{border-color:var(--red);background:var(--red)}
+  #track .stop span{position:absolute;top:30px;left:0;right:0}
+  #rider{position:absolute;top:-2px;font-size:22px;transform:translateX(-50%);transition:left .8s ease;z-index:2}
+  #eta{font-family:var(--head);font-size:16px;white-space:nowrap;background:var(--ink);color:var(--yellow);padding:6px 10px;border-radius:6px}
+
+  /* ---------- scenes ---------- */
+  .scene{position:absolute;left:0;right:0;top:64px;bottom:0;padding:34px 46px 70px;opacity:0;pointer-events:none;transition:opacity .35s}
+  .scene.on{opacity:1;pointer-events:auto}
+  .kicker{font-family:var(--head);font-size:22px;letter-spacing:2px;background:var(--ink);color:var(--yellow);display:inline-block;padding:4px 12px;transform:rotate(-1.5deg)}
+  h1,h2{font-family:var(--head);font-weight:400;margin:10px 0 0;letter-spacing:1px;line-height:1}
+  h1{font-size:92px;color:var(--red);-webkit-text-stroke:3px var(--ink);text-shadow:6px 6px 0 var(--ink)}
+  h2{font-size:56px;color:#fff;-webkit-text-stroke:2.5px var(--ink);text-shadow:5px 5px 0 var(--ink)}
+  .panel{background:var(--paper);border:5px solid var(--ink);box-shadow:9px 9px 0 var(--ink);padding:18px 22px;position:relative}
+  .caption{background:#fff6b0;border:3px solid var(--ink);padding:8px 12px;font-size:17px;font-weight:600;display:inline-block;box-shadow:4px 4px 0 var(--ink)}
+  .bubble{background:#fff;border:4px solid var(--ink);border-radius:26px;padding:14px 18px;font-size:20px;font-weight:600;position:relative;box-shadow:5px 5px 0 var(--ink)}
+  .bubble:after{content:"";position:absolute;left:34px;bottom:-22px;border:12px solid transparent;border-top:16px solid var(--ink)}
+  .bubble small{display:block;font-size:13px;color:#555;margin-top:6px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .sfx{position:absolute;font-family:var(--head);color:var(--yellow);-webkit-text-stroke:3px var(--ink);text-shadow:5px 5px 0 var(--red);
+    display:flex;align-items:center;justify-content:center;z-index:5}
+  .burst{position:absolute;background:var(--red);border:0;display:flex;align-items:center;justify-content:center;text-align:center;
+    clip-path:polygon(50% 0%,61% 18%,80% 6%,78% 28%,100% 25%,86% 44%,100% 60%,79% 66%,86% 88%,64% 79%,52% 100%,41% 80%,20% 94%,22% 70%,0% 68%,14% 50%,2% 30%,24% 30%,18% 8%,40% 18%);
+    font-family:var(--head);color:#fff;z-index:4}
+  .row{display:flex;gap:26px;align-items:stretch}
+  .grow{flex:1}
+  .big{font-family:var(--head);font-size:76px;line-height:1}
+  .big.red{color:var(--red)} .big.green{color:var(--green)}
+  .muted{color:#555}
+  .strike{text-decoration:line-through;text-decoration-thickness:5px;text-decoration-color:var(--red)}
+
+  /* entrance animations, retriggered each time a scene turns on */
+  .pop{opacity:0}
+  .on .pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1) var(--d,0s) forwards}
+  .on .slide{animation:slide .6s ease-out var(--d,0s) forwards}
+  .on .slam{animation:slam .45s cubic-bezier(.2,1.8,.4,1) var(--d,0s) forwards}
+  @keyframes pop{from{opacity:0;transform:scale(.5) rotate(-4deg)}to{opacity:1;transform:scale(1) rotate(var(--r,0deg))}}
+  @keyframes slide{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:translateX(0) rotate(var(--r,0deg))}}
+  @keyframes slam{from{opacity:0;transform:scale(2.6) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(var(--r,-6deg))}}
+  .shake.on{animation:shake .5s 1.2s}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+  /* bars */
+  .hbar{display:flex;align-items:center;gap:10px;margin:7px 0;font-weight:700;font-size:17px}
+  .hbar .lbl{width:170px}
+  .hbar .trk{flex:1;height:26px;background:#eee;border:3px solid var(--ink);position:relative}
+  .hbar .trk i{position:absolute;left:0;top:0;bottom:0;width:0;transition:width 1.1s cubic-bezier(.3,1.3,.5,1) var(--d,0s)}
+  .on .hbar .trk i{width:var(--w)}
+  .hbar .val{width:64px;text-align:right;font-family:var(--head);font-size:22px}
+  .vbars{display:flex;align-items:flex-end;gap:10px;height:230px;border-bottom:4px solid var(--ink);padding:0 6px}
+  .vbars div{flex:1;background:var(--blue);border:3px solid var(--ink);border-bottom:0;height:0;transition:height .8s cubic-bezier(.3,1.3,.5,1) var(--d,0s);position:relative}
+  .on .vbars div{height:var(--h)}
+  .vbars div.after{background:var(--red)}
+  .vbars div b{position:absolute;top:-26px;left:0;right:0;text-align:center;font-family:var(--head);font-size:18px;font-weight:400}
+  .vaxis{display:flex;gap:10px;padding:4px 6px 0;font-size:12px;font-weight:700}
+  .vaxis span{flex:1;text-align:center}
+
+  /* delivery-app cards */
+  .app{background:#fff;border:5px solid var(--ink);border-radius:26px;box-shadow:9px 9px 0 var(--ink);padding:18px;width:330px}
+  .app .hd{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px}
+  .app .hd span{background:var(--red);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px}
+  .steps{list-style:none;padding:0;margin:14px 0 0}
+  .steps li{display:flex;gap:10px;align-items:center;padding:8px 0;font-weight:700;font-size:15px;border-bottom:2px dashed #ddd}
+  .steps li i{width:22px;height:22px;border-radius:50%;border:3px solid var(--ink);flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px}
+  .steps li.ok i{background:var(--green);color:#fff}
+  .steps li.bad{color:var(--red)} .steps li.bad i{background:var(--red);color:#fff}
+  .cart li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:2px dashed #ddd;font-weight:700;font-size:16px}
+  .cart li span{color:var(--green);font-size:13px;white-space:nowrap}
+  .cart{list-style:none;margin:10px 0 0;padding:0}
+
+  /* code panel */
+  .code{background:#121826;color:#d6e2ff;border:5px solid var(--ink);box-shadow:9px 9px 0 var(--ink);padding:18px 22px;font-family:Consolas,"Courier New",monospace;font-size:19px;line-height:1.6}
+  .code .c{color:#7d8bb0} .code .k{color:#ffd23f} .code .r{color:#ff7a66;font-weight:700} .code .g{color:#5fe0a8}
+  .xray{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(120,220,255,.35),transparent);width:40%;left:-40%;pointer-events:none}
+  .on .xray{animation:scan 2.4s ease-in-out .3s 2}
+  @keyframes scan{to{left:100%}}
+
+  /* checklist */
+  .checks{list-style:none;margin:0;padding:0}
+  .checks li{display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:700;font-size:18px}
+  .checks li b{width:74px;text-align:center;font-family:var(--head);font-weight:400;font-size:18px;padding:2px 0;border:3px solid var(--ink)}
+  .checks li b.p{background:var(--green);color:#fff} .checks li b.f{background:var(--red);color:#fff}
+  table.run{border-collapse:collapse;width:100%;font-size:17px}
+  table.run td,table.run th{border:3px solid var(--ink);padding:7px 10px;text-align:left}
+  table.run th{background:var(--ink);color:var(--yellow);font-family:var(--head);font-weight:400;letter-spacing:1px}
+  table.run tr.hl td{background:#ffe1dc}
+
+  /* phone with live prototype */
+  .phone{width:640px;height:520px;border:8px solid var(--ink);border-radius:26px;background:#000;box-shadow:12px 12px 0 var(--ink);overflow:hidden;flex:none;position:relative}
+  .phone iframe{width:1000px;height:812px;border:0;transform:scale(.624);transform-origin:0 0;background:#fff}
+
+  /* credits */
+  .credits{columns:2;column-gap:30px}
+  .credits div{break-inside:avoid;margin-bottom:12px}
+  .credits b{font-family:var(--head);font-weight:400;font-size:22px;color:var(--red);letter-spacing:1px}
+
+  /* title start */
+  #start{font-family:var(--head);font-size:34px;letter-spacing:2px;background:var(--red);color:#fff;border:5px solid var(--ink);box-shadow:7px 7px 0 var(--ink);padding:12px 34px;cursor:pointer}
+  #start:active{transform:translate(4px,4px);box-shadow:3px 3px 0 var(--ink)}
+
+  /* controls */
+  #controls{position:absolute;left:0;right:0;bottom:0;height:54px;background:var(--ink);display:flex;align-items:center;gap:10px;padding:0 16px;z-index:20}
+  #controls button{background:var(--yellow);border:3px solid #000;font-weight:800;font-size:15px;min-width:42px;height:34px;cursor:pointer;border-radius:6px}
+  #controls .lbl{color:#fff;font-size:14px;font-weight:700;margin-left:6px;white-space:nowrap}
+  #bar{flex:1;height:10px;background:#333;border-radius:5px;overflow:hidden;margin:0 8px}
+  #bar i{display:block;height:100%;width:0;background:var(--red)}
+  #paused{position:absolute;right:20px;bottom:66px;z-index:21;font-family:var(--head);font-size:20px;background:var(--red);color:#fff;border:4px solid var(--ink);padding:6px 14px;display:none;box-shadow:5px 5px 0 var(--ink)}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <!-- order tracker -->
+  <div id="tracker">
+    <div class="brand">ROOK <b>DISPATCH</b> · ORDER #4.2</div>
+    <div id="track"><div class="rail"></div><div class="fill" id="fill"></div><div id="rider">🦸</div></div>
+    <div id="eta">ETA: ??</div>
+  </div>
+
+  <!-- 0 · TITLE -->
+  <section class="scene" data-dur="9" data-stop="0" data-eta="Order placed">
+    <div style="text-align:center;padding-top:6px">
+      <div class="kicker pop" style="--d:.1s">ROOK COMICS PRESENTS · A PRODUCT SCHOOL CAPSTONE</div>
+      <h1 class="slam" style="--d:.4s;--r:-2deg;font-size:110px;margin-top:22px">THE CASE OF THE<br>VANISHING PINGS</h1>
+      <div class="caption pop" style="--d:1.1s;margin-top:26px;font-size:20px">Issue #4.2 · A new PM. A bad release. Four heroes nobody could reach.</div>
+      <div class="pop" style="margin-top:30px;--d:1.4s"><button id="start">▶ START THE SHOW</button></div>
+    </div>
+    <div class="burst pop" style="--d:1.6s;width:170px;height:170px;left:70px;bottom:90px;font-size:26px;--r:-10deg">PING!</div>
+    <div class="burst pop" style="--d:1.8s;width:150px;height:150px;right:80px;top:40px;font-size:22px;background:var(--blue);--r:12deg">WHERE'D<br>IT GO?</div>
+  </section>
+
+  <!-- 1 · ORIGIN -->
+  <section class="scene" data-dur="10" data-stop="0" data-eta="Issue #1 · Origin Story">
+    <div class="kicker pop">ISSUE #1 · ORIGIN STORY</div>
+    <h2 class="slide" style="--d:.2s">A NEW PM ARRIVES IN THE CITY…</h2>
+    <div class="row" style="margin-top:26px">
+      <div class="panel slide grow" style="--d:.6s;--r:-1deg">
+        <div class="caption">Priya left on 21 Aug. No handover overlap.</div>
+        <p style="font-size:20px;font-weight:600;margin:16px 0 6px">Release 4.2 shipped 12 Aug:</p>
+        <ul style="font-size:19px;margin:0;padding-left:22px;line-height:1.6">
+          <li>Travel time weighted <b>up</b> in the ranking</li>
+          <li>Recent acceptance weighted <b>down</b></li>
+          <li>Ping wait cut from <b class="strike">90</b> → <b>60 seconds</b></li>
+        </ul>
+      </div>
+      <div class="panel pop" style="--d:1.2s;width:430px;text-align:center;--r:1.5deg">
+        <div style="font-weight:800;font-size:18px">WEEKLY ACCEPTANCE</div>
+        <div class="row" style="justify-content:center;gap:18px;margin-top:12px;align-items:center">
+          <div><div class="big green">77%</div><div class="muted">before</div></div>
+          <div style="font-family:var(--head);font-size:50px">→</div>
+          <div><div class="big red"><span data-count="54">77</span>%</div><div class="muted">release week</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="burst pop" style="--d:2s;width:190px;height:190px;right:60px;bottom:70px;font-size:34px;--r:8deg">KRAK!</div>
+  </section>
+
+  <!-- 2 · THE DAMAGE -->
+  <section class="scene" data-dur="10" data-stop="0" data-eta="Issue #1 · Origin Story">
+    <div class="kicker pop">ISSUE #1 · THE DAMAGE REPORT</div>
+    <h2 class="slide" style="--d:.2s">PINGS STARTED GOING MISSING</h2>
+    <div class="row" style="margin-top:28px">
+      <div class="app pop" style="--d:.5s;--r:-2deg">
+        <div class="hd">Missed pings / week <span>LIVE</span></div>
+        <div class="big" style="margin-top:12px;font-size:58px;white-space:nowrap">2–6 <span style="font-size:40px">→</span> <span class="red" style="color:var(--red)">21–38</span></div>
+        <p class="muted" style="font-weight:600">Before 4.2 vs. after</p>
+      </div>
+      <div class="app pop" style="--d:.9s;--r:1.5deg">
+        <div class="hd">Support tickets / week <span>LIVE</span></div>
+        <div class="big" style="margin-top:12px;font-size:58px;white-space:nowrap">~8 <span style="font-size:40px">→</span> <span style="color:var(--red)">21–32</span></div>
+        <p class="muted" style="font-weight:600">⅔ "phone never goes off"<br>⅓ "gone before I could answer"</p>
+      </div>
+      <div class="app pop" style="--d:1.3s;--r:-1deg">
+        <div class="hd">Pings per responder</div>
+        <div class="hbar"><span class="lbl" style="width:120px">Quiet four</span><span class="trk"><i style="--w:30%;background:var(--red);--d:1.6s"></i></span><span class="val">−70%</span></div>
+        <div class="hbar"><span class="lbl" style="width:120px">Most others</span><span class="trk"><i style="--w:100%;background:var(--blue);--d:1.8s"></i></span><span class="val">+43%</span></div>
+        <p class="muted" style="font-weight:600;margin:8px 0 0">Some go silent. Others get flooded.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · SUPER HEARING -->
+  <section class="scene" data-dur="11" data-stop="1" data-eta="Issue #2 · Super Hearing">
+    <div class="kicker pop">ISSUE #2 · SUPER HEARING</div>
+    <h2 class="slide" style="--d:.2s">LISTENING TO THE HANDLERS</h2>
+    <div class="row" style="margin-top:30px;gap:30px">
+      <div class="bubble pop grow" style="--d:.6s;--r:-2deg">The phone "just sits there."<small>Aunt Dot · Vesper's handler</small></div>
+      <div class="bubble pop grow" style="--d:1.1s;--r:1.5deg">Meteor Mite keeps asking if something's broken. The Gale "hasn't stopped."<small>Kip · Meteor Mite's handler</small></div>
+      <div class="bubble pop grow" style="--d:1.6s;--r:-1deg">It went to somebody else while he was "halfway into the suit."<small>Captain Vantage's handler</small></div>
+    </div>
+    <div class="panel slam" style="--d:2.6s;margin-top:54px;--r:-1deg;text-align:center">
+      <div style="font-weight:800;font-size:16px;letter-spacing:1px">WHAT I FOUND · INTERVIEWS + TICKETS</div>
+      <div style="font-family:var(--head);font-size:44px;margin-top:6px">"PINGS VANISH BEFORE ANSWERING, WORK IS UNEVEN."</div>
+    </div>
+  </section>
+
+  <!-- 4 · REWIND: who missed -->
+  <section class="scene" data-dur="11" data-stop="2" data-eta="Issue #3 · Rewind">
+    <div class="kicker pop">ISSUE #3 · REWIND</div>
+    <h2 class="slide" style="--d:.2s">THE DRIVING FORCE: MISSED PINGS</h2>
+    <div class="row" style="margin-top:24px">
+      <div class="panel slide grow" style="--d:.5s">
+        <div class="caption">Share of pings missed, first week after 4.2 (before: 5% or less for all 16)</div>
+        <div style="margin-top:14px">
+          <div class="hbar"><span class="lbl">Farlight</span><span class="trk"><i style="--w:57%;background:var(--red);--d:.9s"></i></span><span class="val">57%</span></div>
+          <div class="hbar"><span class="lbl">The Undertow</span><span class="trk"><i style="--w:55%;background:var(--red);--d:1.1s"></i></span><span class="val">55%</span></div>
+          <div class="hbar"><span class="lbl">Meteor Mite</span><span class="trk"><i style="--w:50%;background:var(--red);--d:1.3s"></i></span><span class="val">50%</span></div>
+          <div class="hbar"><span class="lbl">Vesper</span><span class="trk"><i style="--w:40%;background:var(--red);--d:1.5s"></i></span><span class="val">40%</span></div>
+          <div class="hbar"><span class="lbl">The other 12</span><span class="trk"><i style="--w:33%;background:var(--gray);--d:1.7s"></i></span><span class="val">8–33%</span></div>
+        </div>
+      </div>
+      <div class="panel pop" style="--d:2.2s;width:340px;--r:2deg">
+        <div style="font-weight:800;font-size:16px;letter-spacing:1px">WHAT I FOUND · THE PINGS</div>
+        <p style="font-size:22px;font-weight:700;margin:10px 0">The number I'd defend: <span style="color:var(--red)">missed pings per week</span>, from the pings table.</p>
+        <p class="muted" style="font-weight:600;margin:0">The four didn't turn down more. They just missed.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · VESPER ORDER TRACKER -->
+  <section class="scene" data-dur="11" data-stop="2" data-eta="Issue #3 · Rewind">
+    <div class="kicker pop">ISSUE #3 · ONE HERO: VESPER</div>
+    <h2 class="slide" style="--d:.2s">YOUR PING IS ON ITS WAY…</h2>
+    <div class="row" style="margin-top:24px">
+      <div class="app slide" style="--d:.5s">
+        <div class="hd">Callout for Vesper <span>60s</span></div>
+        <ul class="steps">
+          <li class="ok pop" style="--d:.8s"><i>✓</i>Ping placed</li>
+          <li class="ok pop" style="--d:1.2s"><i>✓</i>Vesper on the list</li>
+          <li class="ok pop" style="--d:1.6s"><i>✓</i>Heading down from upstairs…</li>
+          <li class="bad pop" style="--d:2.2s"><i>✕</i>LOST IN TRANSIT: timed out</li>
+          <li class="bad pop" style="--d:2.6s"><i>✕</i>Recorded as a "no"</li>
+        </ul>
+      </div>
+      <div class="panel slide grow" style="--d:.9s">
+        <div style="font-weight:800">Vesper's pings per week</div>
+        <div class="vbars" style="margin-top:34px;height:200px">
+          <div style="--h:93%;--d:1.0s"><b>14</b></div><div style="--h:87%;--d:1.05s"><b>13</b></div><div style="--h:100%;--d:1.1s"><b>15</b></div>
+          <div style="--h:93%;--d:1.15s"><b>14</b></div><div style="--h:87%;--d:1.2s"><b>13</b></div><div style="--h:93%;--d:1.25s"><b>14</b></div>
+          <div class="after" style="--h:80%;--d:1.7s"><b>12</b></div><div class="after" style="--h:33%;--d:1.9s"><b>5</b></div>
+          <div class="after" style="--h:13%;--d:2.1s"><b>2</b></div><div class="after" style="--h:7%;--d:2.3s"><b>1</b></div>
+        </div>
+        <div class="vaxis"><span>29 Jun</span><span></span><span></span><span></span><span></span><span>3 Aug</span><span>10 Aug</span><span></span><span></span><span>31 Aug</span></div>
+        <div class="caption pop" style="--d:3s;margin-top:12px">"Pings vanished, score hit zero." Score: 0.9 on 11 Aug → 0.00 by 6 Sep</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · X-RAY -->
+  <section class="scene" data-dur="11" data-stop="3" data-eta="Issue #4 · X-Ray Vision">
+    <div class="kicker pop">ISSUE #4 · X-RAY VISION</div>
+    <h2 class="slide" style="--d:.2s">INSIDE THE ROUTING CODE</h2>
+    <div class="row" style="margin-top:24px">
+      <div class="code slide grow" style="--d:.5s;position:relative;overflow:hidden">
+        <div class="xray"></div>
+        <div><span class="c"># config.py, after 4.2</span></div>
+        <div>OFFER_TIMEOUT_SECONDS = <span class="k">60</span>   <span class="c"># was 90</span></div>
+        <div>ACCEPTANCE_CREDIT &nbsp;&nbsp;= <span class="g">+0.08</span></div>
+        <div>DECLINE_PENALTY &nbsp;&nbsp;&nbsp;&nbsp;= <span class="r">−0.12</span></div>
+        <div style="margin-top:8px"><span class="c"># offer.py</span></div>
+        <div><span class="k">if</span> outcome == MISSED: <span class="r">record_declined()</span>  <span class="c"># a miss = a "no"</span></div>
+        <div style="margin-top:8px"><span class="c"># history.py, 2019: drift back to 0.5?</span></div>
+        <div><span class="c"># "Leaving it as-is for now."</span></div>
+      </div>
+      <div style="width:360px;display:flex;flex-direction:column;gap:18px">
+        <div class="panel pop" style="--d:1.6s;--r:2deg"><b style="font-size:20px">A miss costs more than a yes earns.</b><p class="muted" style="margin:6px 0 0;font-weight:600">Take fewer than 60% of your pings and your score only falls.</p></div>
+        <div class="panel pop" style="--d:2.2s;--r:-1.5deg"><b style="font-size:20px">The score never recovers on its own.</b><p class="muted" style="margin:6px 0 0;font-weight:600">Nobody came back to the 2019 note.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · ONE-WAY TRAP -->
+  <section class="scene shake" data-dur="10" data-stop="3" data-eta="Issue #4 · X-Ray Vision">
+    <div class="kicker pop">ISSUE #4 · THE VERDICT</div>
+    <div style="text-align:center;margin-top:6px">
+      <h1 class="slam" style="--d:.3s;--r:-3deg;font-size:120px">A ONE-WAY TRAP</h1>
+    </div>
+    <div class="row" style="margin-top:28px">
+      <div class="panel slide grow" style="--d:1.2s;--r:-1deg"><div class="kicker" style="font-size:16px">MISS</div><p style="font-size:21px;font-weight:700;margin:10px 0 0">Counted as a "no." Score drops.</p></div>
+      <div class="panel slide grow" style="--d:1.5s"><div class="kicker" style="font-size:16px">SINK</div><p style="font-size:21px;font-weight:700;margin:10px 0 0">Lower score → bottom of the list → fewer pings.</p></div>
+      <div class="panel slide grow" style="--d:1.8s;--r:1deg"><div class="kicker" style="font-size:16px">STUCK</div><p style="font-size:21px;font-weight:700;margin:10px 0 0">No pings, no way to earn it back. The work piles onto the top.</p></div>
+    </div>
+    <div class="bubble pop" style="--d:2.6s;margin-top:40px;font-size:24px;max-width:860px;--r:-1deg">My answer to Marcus: <b>"It wasn't a decision, it fell out that way."</b><small>The code treats a missed ping the same as a "no"</small></div>
+  </section>
+
+  <!-- 8 · SUPER SPEED: Helen's ask + cart -->
+  <section class="scene" data-dur="11" data-stop="4" data-eta="Issue #5 · Super Speed">
+    <div class="kicker pop">ISSUE #5 · SUPER SPEED</div>
+    <h2 class="slide" style="--d:.2s">"WE COULD SHIP A FIX THIS AFTERNOON…"</h2>
+    <div class="row" style="margin-top:24px">
+      <div style="width:470px">
+        <div class="bubble pop" style="--d:.6s;font-size:21px;--r:-1.5deg">Before anyone touches the code, show me what we'd build instead, from the point of view of the person it happens to.<small>Helen · Director of Product</small></div>
+        <div class="caption pop" style="--d:1.4s;margin-top:40px;font-size:19px">The person it happens to: <b>Aunt Dot</b>, Vesper's handler.</div>
+      </div>
+      <div class="app slide grow" style="--d:1s;width:auto">
+        <div class="hd">Your order: "Slow isn't no" <span>6 items</span></div>
+        <ul class="cart">
+          <li class="pop" style="--d:1.4s">1 · A miss isn't a "no" (smaller penalty) <span>core</span></li>
+          <li class="pop" style="--d:1.6s">2 · Scores drift back toward 0.5 <span>core</span></li>
+          <li class="pop" style="--d:1.8s">3 · Show Dot why pings dropped</li>
+          <li class="pop" style="--d:2.0s">4 · Show the way back</li>
+          <li class="pop" style="--d:2.2s">5 · Tell Dot early</li>
+          <li class="pop" style="--d:2.4s">6 · A countdown on every ping</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · LIVE PROTOTYPE -->
+  <section class="scene" data-dur="0" data-stop="4" data-eta="Issue #5 · Live demo">
+    <div class="row" style="gap:30px">
+      <div style="width:470px">
+        <div class="kicker pop">ISSUE #5 · THE PROTOTYPE</div>
+        <h2 class="slide" style="--d:.2s;font-size:50px">TRY IT LIVE</h2>
+        <div class="panel pop" style="--d:.6s;margin-top:22px;--r:-1deg">
+          <p style="font-size:19px;font-weight:700;margin:0 0 10px">Click through Aunt Dot's console:</p>
+          <ol style="margin:0;padding-left:22px;font-size:17px;line-height:1.6;font-weight:600">
+            <li>A ping arrives</li><li>Time runs out</li><li>Vesper's week</li><li>Getting told</li><li>The way back</li>
+          </ol>
+          <p style="font-size:17px;margin:12px 0 0">Switch <b style="color:var(--red)">Today</b> ↔ <b style="color:var(--blue)">Proposed</b> to see the difference.</p>
+        </div>
+        <div class="caption pop" style="--d:1s;margin-top:22px">⏸ The show waits here. Press ▶ or → to carry on.</div>
+      </div>
+      <div class="phone pop" style="--d:.4s;--r:1deg"><iframe id="proto" title="Aunt Dot prototype" srcdoc="<!DOCTYPE html>
+<html lang=&quot;en&quot;>
+<head>
+<meta charset=&quot;utf-8&quot;>
+<title>Slow isn't &quot;no&quot;: Aunt Dot's view</title>
+<meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;>
+<style>
+  :root{
+    --bg:#f6f5f2; --card:#fff; --ink:#1f1f1f; --muted:#6b6b6b; --line:#e3e1dc;
+    --today:#eb6834; --prop:#2a78d6; --ok:#1baf7a; --gray:#9a9a9a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{max-width:900px;margin:0 auto;padding:24px 20px 8px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .bar{max-width:900px;margin:12px auto 0;padding:0 20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:3px}
+  .toggle button{border:0;background:none;padding:7px 16px;border-radius:999px;font-size:14px;cursor:pointer;color:var(--muted)}
+  .toggle button.on[data-mode=today]{background:var(--today);color:#fff}
+  .toggle button.on[data-mode=proposed]{background:var(--prop);color:#fff}
+  .steps{display:flex;gap:6px;flex-wrap:wrap}
+  .steps button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--muted)}
+  .steps button.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+  main{max-width:900px;margin:16px auto 40px;padding:0 20px}
+  .frame{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .chrome{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .chrome b{color:var(--ink)}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;color:#fff}
+  .tag.today{background:var(--today)} .tag.proposed{background:var(--prop)}
+  .screen{padding:22px 22px 26px;min-height:330px}
+  .screen h2{font-size:18px;margin:0 0 4px}
+  .screen .lead{color:var(--muted);margin:0 0 18px;font-size:14px}
+  .row{display:flex;gap:18px;flex-wrap:wrap}
+  .col{flex:1 1 260px}
+  .ping{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;gap:16px;align-items:center}
+  .ping .what{flex:1}
+  .ping .what b{display:block;font-size:15px}
+  .ping .what span{color:var(--muted);font-size:13px}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  .btns span{font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line)}
+  .btns .yes{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .ring{position:relative;width:86px;height:86px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:22px}
+  .ring .num small{font-size:10px;font-weight:500;color:var(--muted)}
+  .blank{width:86px;height:86px;border-radius:50%;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--gray);font-size:22px;flex:none}
+  .note{border-left:3px solid var(--line);padding:8px 12px;font-size:14px;color:var(--muted);margin-top:16px}
+  .note.today{border-color:var(--today)} .note.proposed{border-color:var(--prop)}
+  .msg{border-radius:10px;padding:12px 14px;font-size:14px;margin-top:10px}
+  .msg.grey{background:#f1f0ed;color:var(--muted)}
+  .msg.blue{background:#eaf2fc;color:#18467e}
+  .msg.warn{background:#fdf0ea;color:#8a3410}
+  .feed{list-style:none;margin:0;padding:0;font-size:14px}
+  .feed li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+  .feed li span{color:var(--muted)}
+  .pill{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .pill.taken{background:#e3f6ee;color:#0e6b49}
+  .pill.no{background:#eee;color:#555}
+  .pill.missed{background:#fdeee6;color:#a63f12}
+  .pill.gone{background:#eee;color:#777}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:6px;border-bottom:1px solid var(--line)}
+  .bars div{flex:1;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden}
+  .bars i{display:block}
+  .bars .t{background:var(--ok)} .bars .d{background:var(--gray)} .bars .m{background:var(--today)} .bars .x{background:#cfcfcf}
+  .axis{display:flex;gap:6px;font-size:10px;color:var(--muted);margin-top:4px}
+  .axis span{flex:1;text-align:center}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .notif{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.06);max-width:440px}
+  .notif .dot{width:34px;height:34px;border-radius:9px;background:var(--prop);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+  .notif b{display:block;font-size:14px} .notif span{font-size:13px;color:var(--muted)}
+  .empty{border:2px dashed var(--line);border-radius:12px;padding:40px;text-align:center;color:var(--gray);max-width:440px}
+  .meter{height:12px;background:#eee;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  .meter i{display:block;height:100%}
+  .kpi{font-size:28px;font-weight:700}
+  .kpi small{font-size:13px;font-weight:500;color:var(--muted)}
+  .nav{display:flex;justify-content:space-between;margin-top:14px}
+  .nav button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .nav button:disabled{opacity:.35;cursor:default}
+  .foot{font-size:12px;color:var(--muted);margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Slow isn't &quot;no&quot;: what Aunt Dot would see</h1>
+  <p class=&quot;sub&quot;>Aunt Dot handles Vesper. Click through each step, and switch between <b>Today</b> (since 4.2) and <b>Proposed</b>.</p>
+</header>
+
+<div class=&quot;bar&quot;>
+  <div class=&quot;toggle&quot; role=&quot;group&quot; aria-label=&quot;View&quot;>
+    <button data-mode=&quot;today&quot; class=&quot;on&quot;>Today</button>
+    <button data-mode=&quot;proposed&quot;>Proposed</button>
+  </div>
+  <div class=&quot;steps&quot; id=&quot;steps&quot;></div>
+</div>
+
+<main>
+  <div class=&quot;frame&quot;>
+    <div class=&quot;chrome&quot;><span><b>Rook Dispatch</b> · Handler console · Aunt Dot</span><span id=&quot;modeTag&quot; class=&quot;tag today&quot;>Today</span></div>
+    <div class=&quot;screen&quot; id=&quot;screen&quot;></div>
+  </div>
+  <div class=&quot;nav&quot;><button id=&quot;prev&quot;>← Back</button><button id=&quot;next&quot;>Next →</button></div>
+  <p class=&quot;foot&quot;>Ping counts are Vesper's real weekly numbers from the pings table (29 Jun–6 Sep 2026). The score line for Today is our rebuild from the routing rules. The Proposed score line is <b>illustrative</b>: Wen will set the real values. Rough prototype, not a design spec.</p>
+</main>
+
+<script>
+const weeks = [&quot;29 Jun&quot;,&quot;6 Jul&quot;,&quot;13 Jul&quot;,&quot;20 Jul&quot;,&quot;27 Jul&quot;,&quot;3 Aug&quot;,&quot;10 Aug&quot;,&quot;17 Aug&quot;,&quot;24 Aug&quot;,&quot;31 Aug&quot;];
+const data  = [[11,3,0],[10,2,1],[13,1,1],[11,3,0],[11,1,1],[12,2,0],[6,2,4],[1,1,3],[0,1,1],[0,0,1]]; // taken, declined, missed
+const PRE = 14;
+
+let mode = &quot;today&quot;, step = 0, timer = null;
+
+const steps = [
+  {name:&quot;1 · A ping arrives&quot;, render: pingArrives},
+  {name:&quot;2 · Time runs out&quot;, render: missed},
+  {name:&quot;3 · Vesper's week&quot;, render: history},
+  {name:&quot;4 · Getting told&quot;, render: alert},
+  {name:&quot;5 · The way back&quot;, render: recovery},
+];
+
+function pingArrives(){
+  if(mode===&quot;today&quot;) return `
+    <h2>A callout ping arrives for Vesper</h2>
+    <p class=&quot;lead&quot;>Callout #4471 · Harbour district · capability: aerial</p>
+    <div class=&quot;ping&quot;><div class=&quot;blank&quot;>?</div>
+      <div class=&quot;what&quot;><b>New callout: Harbour district</b><span>Vesper is on the list</span>
+      <div class=&quot;btns&quot;><span class=&quot;yes&quot;>Take it</span><span>Turn down</span></div></div></div>
+    <div class=&quot;note today&quot;>No clock is shown. Neither Dot nor Vesper can tell the window is now 60 seconds, down from 90.</div>`;
+  return `
+    <h2>A callout ping arrives for Vesper</h2>
+    <p class=&quot;lead&quot;>Callout #4471 · Harbour district · capability: aerial</p>
+    <div class=&quot;ping&quot;><div class=&quot;ring&quot;>${ringSvg()}<div class=&quot;num&quot;><span id=&quot;cd&quot;>60</span><small>sec left</small></div></div>
+      <div class=&quot;what&quot;><b>New callout: Harbour district</b><span>Vesper is on the list</span>
+      <div class=&quot;btns&quot;><span class=&quot;yes&quot;>Take it</span><span>Turn down</span></div></div></div>
+    <div class=&quot;note proposed&quot;>Every ping shows a countdown, so both Vesper and Dot know exactly how long is left. <i>(Sped up 4× here.)</i></div>`;
+}
+
+function ringSvg(){
+  const r=38,c=2*Math.PI*r;
+  return `<svg width=&quot;86&quot; height=&quot;86&quot;><circle cx=&quot;43&quot; cy=&quot;43&quot; r=&quot;${r}&quot; fill=&quot;none&quot; stroke=&quot;#eee&quot; stroke-width=&quot;7&quot;/>
+    <circle id=&quot;arc&quot; cx=&quot;43&quot; cy=&quot;43&quot; r=&quot;${r}&quot; fill=&quot;none&quot; stroke=&quot;var(--prop)&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot;
+    stroke-dasharray=&quot;${c}&quot; stroke-dashoffset=&quot;0&quot;/></svg>`;
+}
+function startCountdown(){
+  const arc=document.getElementById(&quot;arc&quot;), cd=document.getElementById(&quot;cd&quot;);
+  if(!arc) return;
+  const c=2*Math.PI*38; let s=60;
+  timer=setInterval(()=>{
+    s-=1; if(s<0) s=60;
+    cd.textContent=s;
+    arc.style.strokeDashoffset = c*(1-s/60);
+    arc.style.stroke = s<=15 ? &quot;var(--today)&quot; : &quot;var(--prop)&quot;;
+  },250);
+}
+
+function missed(){
+  if(mode===&quot;today&quot;) return `
+    <h2>Vesper doesn't answer in time</h2>
+    <p class=&quot;lead&quot;>Vesper was on the way down from upstairs.</p>
+    <div class=&quot;msg grey&quot;>Callout #4471 was assigned to another responder.</div>
+    <ul class=&quot;feed&quot; style=&quot;margin-top:14px&quot;>
+      <li>What the system records <span class=&quot;pill no&quot;>Turned down</span></li>
+      <li>Score change <span>−0.12, same as a &quot;no&quot;</span></li>
+    </ul>
+    <div class=&quot;note today&quot;>The system can't tell a miss from a refusal, and Dot never sees either the label or the penalty.</div>`;
+  return `
+    <h2>Vesper doesn't answer in time</h2>
+    <p class=&quot;lead&quot;>Vesper was on the way down from upstairs.</p>
+    <div class=&quot;msg blue&quot;>Callout #4471 timed out and moved to the next responder. Recorded as <b>missed</b>, not turned down.</div>
+    <ul class=&quot;feed&quot; style=&quot;margin-top:14px&quot;>
+      <li>What the system records <span class=&quot;pill missed&quot;>Missed</span></li>
+      <li>Score change <span>smaller than a &quot;no&quot; (e.g. −0.06)</span></li>
+    </ul>
+    <div class=&quot;note proposed&quot;>Being slow isn't the same as refusing. Misses still count, just for less.</div>`;
+}
+
+function barsHtml(showMissed){
+  const max=PRE+1;
+  const cols=data.map(([t,d,m])=>{
+    const h=v=>`height:${v/max*100}%`;
+    return showMissed
+      ? `<div><i class=&quot;t&quot; style=&quot;${h(t)}&quot;></i><i class=&quot;d&quot; style=&quot;${h(d)}&quot;></i><i class=&quot;m&quot; style=&quot;${h(m)}&quot;></i></div>`
+      : `<div><i class=&quot;x&quot; style=&quot;${h(t+d+m)}&quot;></i></div>`;
+  }).join(&quot;&quot;);
+  return `<div class=&quot;bars&quot;>${cols}</div><div class=&quot;axis&quot;>${weeks.map(w=>`<span>${w}</span>`).join(&quot;&quot;)}</div>`;
+}
+
+function history(){
+  if(mode===&quot;today&quot;) return `
+    <h2>Vesper's pings, week by week</h2>
+    <p class=&quot;lead&quot;>What Dot can piece together from the console today.</p>
+    ${barsHtml(false)}
+    <div class=&quot;legend&quot;><span><i style=&quot;background:#cfcfcf&quot;></i>Pings (no breakdown shown)</span></div>
+    <div class=&quot;note today&quot;>Vesper went from about 14 pings a week to 1. Nothing says why. In her interview, Dot said the phone &quot;just sits there.&quot;</div>`;
+  const last6 = &quot;Vesper missed 4 of the last 6 pings, so Vesper is being offered fewer.&quot;;
+  return `
+    <h2>Vesper's pings, week by week</h2>
+    <p class=&quot;lead&quot;>Split into taken, turned down and missed, with a plain explanation.</p>
+    ${barsHtml(true)}
+    <div class=&quot;legend&quot;><span><i style=&quot;background:var(--ok)&quot;></i>Taken</span><span><i style=&quot;background:var(--gray)&quot;></i>Turned down</span><span><i style=&quot;background:var(--today)&quot;></i>Missed</span></div>
+    <div class=&quot;msg blue&quot;><b>Why fewer pings?</b> ${last6} Turn-downs haven't changed; the misses started the week of 10 Aug.</div>`;
+}
+
+function alert(){
+  if(mode===&quot;today&quot;) return `
+    <h2>Does anyone tell Dot?</h2>
+    <p class=&quot;lead&quot;>Week of 17 Aug: Vesper's pings drop from 12 to 5.</p>
+    <div class=&quot;empty&quot;>No notification.<br><small>Dot finds out from the silence, or from Vesper.</small></div>
+    <div class=&quot;note today&quot;>Dot never filed a ticket. Handlers in the tickets and interviews say they can't see what's going on.</div>`;
+  return `
+    <h2>Does anyone tell Dot?</h2>
+    <p class=&quot;lead&quot;>Week of 17 Aug: Vesper's pings drop from 12 to 5.</p>
+    <div class=&quot;notif&quot;><div class=&quot;dot&quot;>R</div><div>
+      <b>Vesper's pings dropped by more than half this week</b>
+      <span>3 of 5 pings were missed before Vesper could answer. Vesper is being offered fewer pings until that improves. <u>See why →</u></span></div></div>
+    <div class=&quot;note proposed&quot;>Dot hears about it in the first week, when she can still do something, not after a month of silence.</div>`;
+}
+
+function scoreSvg(points,color,dash){
+  const W=560,H=150,p=24;
+  const x=i=>p+i*(W-2*p)/(points.length-1), y=v=>H-p-v*(H-2*p);
+  const d=points.map((v,i)=>`${i?&quot;L&quot;:&quot;M&quot;}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(&quot; &quot;);
+  return `<path d=&quot;${d}&quot; fill=&quot;none&quot; stroke=&quot;${color}&quot; stroke-width=&quot;3&quot; ${dash?'stroke-dasharray=&quot;6 5&quot;':''} stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/>`;
+}
+function recovery(){
+  const W=560,H=150,p=24, y=v=>H-p-v*(H-2*p);
+  const labels=[&quot;3 Aug&quot;,&quot;10 Aug&quot;,&quot;17 Aug&quot;,&quot;24 Aug&quot;,&quot;31 Aug&quot;,&quot;7 Sep&quot;,&quot;14 Sep&quot;,&quot;21 Sep&quot;];
+  const todayPts=[0.92,0.90,0.48,0.18,0.04,0,0,0];
+  const propPts =[0.92,0.90,0.66,0.52,0.50,0.58,0.66,0.74];
+  const grid=`<line x1=&quot;${p}&quot; x2=&quot;${W-p}&quot; y1=&quot;${y(0.5)}&quot; y2=&quot;${y(0.5)}&quot; stroke=&quot;#ddd&quot; stroke-dasharray=&quot;3 4&quot;/>
+    <text x=&quot;${W-p}&quot; y=&quot;${y(0.5)-5}&quot; font-size=&quot;10&quot; text-anchor=&quot;end&quot; fill=&quot;#999&quot;>neutral 0.5</text>
+    <line x1=&quot;${p}&quot; x2=&quot;${W-p}&quot; y1=&quot;${y(0)}&quot; y2=&quot;${y(0)}&quot; stroke=&quot;#ccc&quot;/>`;
+  const axis=`<div class=&quot;axis&quot; style=&quot;padding:0 18px&quot;>${labels.map(l=>`<span>${l}</span>`).join(&quot;&quot;)}</div>`;
+  if(mode===&quot;today&quot;) return `
+    <h2>How does Vesper get back?</h2>
+    <p class=&quot;lead&quot;>Vesper's score, which decides place in the ranking (0 to 1).</p>
+    <div class=&quot;row&quot;><div class=&quot;col&quot; style=&quot;flex:2 1 380px&quot;>
+      <svg viewBox=&quot;0 0 ${W} ${H}&quot; width=&quot;100%&quot;>${grid}${scoreSvg(todayPts,&quot;var(--today)&quot;)}</svg>${axis}</div>
+      <div class=&quot;col&quot;><div class=&quot;kpi&quot;>0.00 <small>score</small></div>
+      <div class=&quot;meter&quot;><i style=&quot;width:0%;background:var(--today)&quot;></i></div>
+      <div class=&quot;msg warn&quot;>At the bottom of the list. Almost no pings means almost no chance to earn the score back, and it never recovers on its own.</div></div></div>
+    <div class=&quot;note today&quot;>A one-way trap: easy to fall, nearly impossible to climb back.</div>`;
+  return `
+    <h2>How does Vesper get back?</h2>
+    <p class=&quot;lead&quot;>Vesper's score, which decides place in the ranking (0 to 1).</p>
+    <div class=&quot;row&quot;><div class=&quot;col&quot; style=&quot;flex:2 1 380px&quot;>
+      <svg viewBox=&quot;0 0 ${W} ${H}&quot; width=&quot;100%&quot;>${grid}${scoreSvg(todayPts,&quot;#d8d8d8&quot;,true)}${scoreSvg(propPts,&quot;var(--prop)&quot;)}</svg>${axis}
+      <div class=&quot;legend&quot;><span><i style=&quot;background:var(--prop)&quot;></i>Proposed (illustrative)</span><span><i style=&quot;background:#d8d8d8&quot;></i>Today</span></div></div>
+      <div class=&quot;col&quot;><div class=&quot;kpi&quot;>0.66 <small>score · climbing</small></div>
+      <div class=&quot;meter&quot;><i style=&quot;width:66%;background:var(--prop)&quot;></i></div>
+      <div class=&quot;msg blue&quot;><b>On the way back.</b> Smaller penalties kept Vesper off the floor, and the score drifts back toward neutral over time. Each ping Vesper takes speeds it up. <b>Back to normal in about 2 weeks.</b></div></div></div>
+    <div class=&quot;note proposed&quot;>Nobody gets stuck at zero. This answers Wen's 2019 note: &quot;Leaving it as-is for now.&quot;</div>`;
+}
+
+function render(){
+  clearInterval(timer);
+  document.getElementById(&quot;screen&quot;).innerHTML = steps[step].render();
+  document.querySelectorAll(&quot;.toggle button&quot;).forEach(b=>b.classList.toggle(&quot;on&quot;, b.dataset.mode===mode));
+  const tag=document.getElementById(&quot;modeTag&quot;); tag.className=&quot;tag &quot;+mode; tag.textContent = mode===&quot;today&quot;?&quot;Today&quot;:&quot;Proposed&quot;;
+  document.querySelectorAll(&quot;#steps button&quot;).forEach((b,i)=>b.classList.toggle(&quot;on&quot;, i===step));
+  document.getElementById(&quot;prev&quot;).disabled = step===0;
+  document.getElementById(&quot;next&quot;).disabled = step===steps.length-1;
+  if(mode===&quot;proposed&quot; &amp;&amp; step===0) startCountdown();
+}
+
+document.getElementById(&quot;steps&quot;).innerHTML = steps.map((s,i)=>`<button data-i=&quot;${i}&quot;>${s.name}</button>`).join(&quot;&quot;);
+document.querySelectorAll(&quot;#steps button&quot;).forEach(b=>b.onclick=()=>{step=+b.dataset.i;render();});
+document.querySelectorAll(&quot;.toggle button&quot;).forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render();});
+document.getElementById(&quot;prev&quot;).onclick=()=>{if(step>0){step--;render();}};
+document.getElementById(&quot;next&quot;).onclick=()=>{if(step<steps.length-1){step++;render();}};
+document.addEventListener(&quot;keydown&quot;,e=>{
+  if(e.key===&quot;ArrowRight&quot;) document.getElementById(&quot;next&quot;).click();
+  if(e.key===&quot;ArrowLeft&quot;) document.getElementById(&quot;prev&quot;).click();
+  if(e.key===&quot;t&quot;) {mode = mode===&quot;today&quot;?&quot;proposed&quot;:&quot;today&quot;; render();}
+});
+render();
+</script>
+</body>
+</html>
+"></iframe></div>
+    </div>
+  </section>
+
+  <!-- 10 · SIDEKICKS -->
+  <section class="scene" data-dur="12" data-stop="5" data-eta="Issue #6 · Sidekicks">
+    <div class="kicker pop">ISSUE #6 · SIDEKICKS</div>
+    <h2 class="slide" style="--d:.2s">MY SIDEKICK REVIEWS EVERY BRIEF</h2>
+    <div class="row" style="margin-top:22px">
+      <div class="panel slide" style="--d:.5s;width:430px;--r:-1deg">
+        <div style="font-weight:800;margin-bottom:6px">🤖 review-checklist on MY brief</div>
+        <ul class="checks">
+          <li class="pop" style="--d:.9s"><b class="p">PASS</b>Problem + evidence</li>
+          <li class="pop" style="--d:1.1s"><b class="p">PASS</b>Affected person's view</li>
+          <li class="pop" style="--d:1.3s"><b class="f">FLAG</b>Named owner</li>
+          <li class="pop" style="--d:1.5s"><b class="p">PASS</b>Measurable success</li>
+          <li class="pop" style="--d:1.7s"><b class="f">FLAG</b>Tight scope</li>
+          <li class="pop" style="--d:1.9s"><b class="f">FLAG</b>Next steps</li>
+        </ul>
+      </div>
+      <div class="grow">
+        <div class="panel slide" style="--d:1.2s">
+          <div style="font-weight:800;margin-bottom:8px">📅 Every Monday, 9am: the four product briefs</div>
+          <table class="run">
+            <tr><th>BRIEF</th><th>FLAGS</th><th>VERDICT</th></tr>
+            <tr class="hl"><td>Requisition Approval Chains</td><td>3</td><td>Send back</td></tr>
+            <tr><td>Bulk Callout</td><td>3</td><td>Send back</td></tr>
+            <tr><td>Handler Phone App</td><td>3</td><td>Send back</td></tr>
+            <tr><td>Routing Override Audit Log</td><td>1</td><td>Needs work</td></tr>
+          </table>
+        </div>
+        <div class="caption pop" style="--d:2.4s;margin-top:16px">Send back first: <b>Requisition Approval Chains</b>, committed for 4.3, but one ask ballooned into five.</div>
+      </div>
+    </div>
+    <div class="burst pop" style="--d:2.8s;width:200px;height:200px;left:330px;bottom:40px;font-size:22px;--r:-8deg">EVEN MY<br>OWN BRIEF<br>GOT FLAGGED!</div>
+  </section>
+
+  <!-- 11 · THE ASK -->
+  <section class="scene" data-dur="12" data-stop="5" data-eta="Out for delivery">
+    <div class="kicker pop">THE ASK · FOR HELEN</div>
+    <h1 class="slam" style="--d:.3s;--r:-2deg;font-size:100px">SLOW ISN'T "NO."</h1>
+    <div class="row" style="margin-top:24px">
+      <div class="panel slide grow" style="--d:.9s;--r:-1deg"><div class="big red" style="font-size:54px">1</div><b style="font-size:21px">Count a miss as less than a "no."</b></div>
+      <div class="panel slide grow" style="--d:1.2s"><div class="big red" style="font-size:54px">2</div><b style="font-size:21px">Let scores recover toward 0.5.</b></div>
+      <div class="panel slide grow" style="--d:1.5s;--r:1deg"><div class="big red" style="font-size:54px">3</div><b style="font-size:21px">Show handlers why, and the way back.</b></div>
+    </div>
+    <div class="row" style="margin-top:28px;align-items:center">
+      <div class="caption pop" style="--d:2.1s;font-size:19px">Wen sets the values. Leave travel-time estimates and the ping wait out for now.</div>
+      <div class="app pop" style="--d:2.5s;width:auto;padding:12px 18px;--r:1deg">
+        <div class="hd">We'll know it worked when…</div>
+        <div style="font-weight:700;font-size:16px;margin-top:6px">✓ Nobody at zero for more than a week<br>✓ Pings rebalance across responders<br>✓ Acceptance back to 75%+</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 · CREDITS -->
+  <section class="scene" data-dur="13" data-stop="6" data-eta="Delivered ✓">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div class="kicker pop">WHAT I LEARNED · THE CREDITS</div>
+      <h2 class="slide" style="--d:.2s">SIX ISSUES. ONE PM. ONE SIDEKICK.</h2></div>
+      <div class="burst pop" style="--d:3.2s;width:180px;height:180px;font-size:24px;background:var(--green);position:relative;--r:10deg">ORDER<br>DELIVERED!</div>
+    </div>
+    <div class="panel slide credits" style="--d:.6s;margin-top:10px;font-size:17px;font-weight:600">
+      <div><b>#1 ORIGIN STORY</b><br>Onboarded with wiki and database connectors. Wrote CLAUDE.md so Claude remembers my context.</div>
+      <div><b>#2 SUPER HEARING</b><br>Turned interviews and tickets into themes, an executive overview and a one-pager.</div>
+      <div><b>#3 REWIND</b><br>Queried the data myself and built an interactive page profiling every responder.</div>
+      <div><b>#4 X-RAY VISION</b><br>Read the routing code as a PM and found the trap behind the numbers.</div>
+      <div><b>#5 SUPER SPEED</b><br>A brief and a clickable prototype, from the user's view, before any code changed.</div>
+      <div><b>#6 SIDEKICKS</b><br>Saved my review as a skill and put it on a Monday schedule.</div>
+    </div>
+    <div class="caption pop" style="--d:2.4s;margin-top:18px;font-size:19px">Lesson: interview first, test every view, and always ask who it happens to.</div>
+  </section>
+
+  <div id="paused">⏸ PAUSED</div>
+  <div id="controls">
+    <button id="bPrev" title="Previous (←)">⏮</button>
+    <button id="bPlay" title="Play/pause (space)">⏸</button>
+    <button id="bNext" title="Next (→)">⏭</button>
+    <button id="bMute" title="Sound (M)">🔊</button>
+    <span class="lbl" id="sceneLbl">1 / 13</span>
+    <div id="bar"><i id="barFill"></i></div>
+    <span class="lbl">Rook Dispatch · Product School capstone</span>
+  </div>
+</div></div>
+
+<script>
+const stage=document.getElementById("stage");
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`scale(${s})`;}
+addEventListener("resize",fit);fit();
+
+/* ---------- tracker ---------- */
+const stops=["Origin","Hearing","Rewind","X-Ray","Speed","Sidekicks","Delivered"];
+const track=document.getElementById("track");
+stops.forEach((n,i)=>{const d=document.createElement("div");d.className="stop";d.style.left=`calc(14px + (100% - 28px) * ${i/(stops.length-1)})`;d.innerHTML=`<i></i><span>${n}</span>`;track.appendChild(d);});
+function setTracker(stop,eta){
+  const pct=stop/(stops.length-1);
+  document.getElementById("fill").style.width=`calc((100% - 28px) * ${pct})`;
+  document.getElementById("rider").style.left=`calc(14px + (100% - 28px) * ${pct})`;
+  track.querySelectorAll(".stop").forEach((s,i)=>s.classList.toggle("done",i<=stop));
+  document.getElementById("eta").textContent=eta;
+}
+
+/* ---------- sound (generated, no files) ---------- */
+let ac=null, muted=false;
+function audio(){ if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}} if(ac&&ac.state==="suspended") ac.resume(); return ac; }
+function tone(f,dur,type="sine",vol=.15,slideTo){
+  const a=audio(); if(!a||muted) return;
+  const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+  o.type=type;o.frequency.setValueAtTime(f,t); if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur);
+}
+function whoosh(){
+  const a=audio(); if(!a||muted) return;
+  const len=a.sampleRate*.35,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;
+  s.buffer=b;f.type="bandpass";f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(2400,t+.3);
+  g.gain.value=.22;s.connect(f).connect(g).connect(a.destination);s.start();
+}
+const sfx={
+  ping:()=>{tone(1320,.18,"sine",.18);setTimeout(()=>tone(1760,.25,"sine",.15),120);},
+  krak:()=>{tone(160,.4,"sawtooth",.25,40);whoosh();},
+  fail:()=>{tone(420,.25,"square",.1,300);setTimeout(()=>tone(300,.4,"square",.1,180),220);},
+  win:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,"triangle",.16),i*120));},
+  tick:()=>tone(880,.05,"square",.06)
+};
+/* per-scene sound cues: [secondsIn, name] */
+const cues={0:[[1.6,"ping"]],1:[[2,"krak"]],2:[[.5,"tick"],[.9,"tick"],[1.3,"tick"]],3:[[2.6,"krak"]],4:[[.9,"tick"],[1.5,"tick"]],5:[[.8,"ping"],[2.2,"fail"]],
+  6:[[.5,"tick"]],7:[[.3,"krak"]],8:[[1.4,"tick"],[2.4,"ping"]],10:[[2.8,"krak"]],11:[[.3,"krak"]],12:[[3.2,"win"]]};
+
+/* ---------- player ---------- */
+const scenes=[...document.querySelectorAll(".scene")];
+let idx=0, playing=false, elapsed=0, last=0, cueTimers=[];
+function countUps(sc){
+  sc.querySelectorAll("[data-count]").forEach(el=>{
+    const to=+el.dataset.count, from=+el.textContent||0, t0=performance.now();
+    const step=n=>{const p=Math.min(1,(n-t0-1400)/900); if(p>0) el.textContent=Math.round(from+(to-from)*p); if(p<1) requestAnimationFrame(step);};
+    el.textContent=from; requestAnimationFrame(step);
+  });
+}
+function show(i,auto){
+  idx=Math.max(0,Math.min(scenes.length-1,i)); elapsed=0;
+  cueTimers.forEach(clearTimeout); cueTimers=[];
+  scenes.forEach((s,k)=>{ if(k!==idx) s.classList.remove("on"); });
+  const sc=scenes[idx];
+  sc.classList.remove("on"); void sc.offsetWidth; sc.classList.add("on");
+  if(idx>0) whoosh();
+  (cues[idx]||[]).forEach(([t,n])=>cueTimers.push(setTimeout(()=>sfx[n](),t*1000)));
+  countUps(sc);
+  setTracker(+sc.dataset.stop, sc.dataset.eta);
+  document.getElementById("sceneLbl").textContent=`${idx+1} / ${scenes.length}`;
+  
+  if(+sc.dataset.dur===0 && playing) setPlaying(false);   // live demo scene: wait for the presenter
+  document.getElementById("barFill").style.width="0%";
+}
+function setPlaying(p){
+  playing=p; last=performance.now();
+  document.getElementById("bPlay").textContent=p?"⏸":"▶";
+  document.getElementById("paused").style.display=(!p && idx>0)?"block":"none";
+}
+function loop(now){
+  if(playing){
+    elapsed+=(now-last)/1000;
+    const dur=+scenes[idx].dataset.dur;
+    if(dur>0){
+      document.getElementById("barFill").style.width=Math.min(100,elapsed/dur*100)+"%";
+      if(elapsed>=dur){ if(idx<scenes.length-1) show(idx+1,true); else setPlaying(false); }
+    }
+  }
+  last=now; requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function next(){ if(idx<scenes.length-1){ show(idx+1); if(!playing) setPlaying(true);} }
+function prev(){ show(idx-1); }
+document.getElementById("bNext").onclick=next;
+document.getElementById("bPrev").onclick=prev;
+document.getElementById("bPlay").onclick=()=>{audio(); if(idx===9&&!playing){next();return;} setPlaying(!playing);};
+document.getElementById("bMute").onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?"🔇":"🔊";};
+document.getElementById("start").onclick=()=>{audio(); sfx.ping(); next();};
+addEventListener("keydown",e=>{
+  if(e.key===" "){e.preventDefault();document.getElementById("bPlay").click();}
+  if(e.key==="ArrowRight") next();
+  if(e.key==="ArrowLeft") prev();
+  if(e.key==="m"||e.key==="M") document.getElementById("bMute").click();
+});
+
+show(0); setPlaying(false);
+</script>
+</body>
+</html>
